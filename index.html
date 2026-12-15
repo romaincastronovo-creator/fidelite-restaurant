@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code 2000 fidélité</title>
+<meta name="claude:search" content="Démo interactive d'un programme de fidélité pour une pizzeria : carte à 10 tampons avec une pizza offerte, parrainage où le client et son ami sont récompensés, mails mensuels personnalisés et tableau de bord du patron. Rouge tomate et blanc, avec une carte de fidélité sur téléphone. Ressemble à une carte à tampons numérique ou à un programme de parrainage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141212);--ink:light-dark(#1c1716,#f3eeec);--soft:light-dark(#6d625f,#b3a9a6);--card:light-dark(#faf6f4,#1f1b1a);--line:light-dark(#ece3df,#3a3230);--red:#c4291f;--redd:#8f1b14;--basil:#2f7d4a;--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,sans-serif;font-weight:800;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input,select,textarea{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:0;font-weight:700;cursor:pointer;background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
+.small{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--red);color:#fff;padding:30px 0 34px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero .kick{font-weight:700;letter-spacing:.02em;color:#ffd9d4;margin:0 0 8px}
+.hero h1{font-size:clamp(34px,6.4vw,52px)}
+.hero p.lead{max-width:52ch;color:#ffe9e6;margin:14px 0 18px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills a{color:#fff;text-decoration:none;border:1.5px solid rgba(255,255,255,.55);border-radius:99px;padding:8px 14px;font-weight:600;font-size:15px}
+.phone{background:#1a1514;border-radius:34px;padding:14px;max-width:360px;width:100%;justify-self:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.pass{background:linear-gradient(160deg,#d8352a,#9e1f17);border-radius:22px;color:#fff;padding:18px}
+.pass .top{display:flex;justify-content:space-between;align-items:center}
+.pass .logo{font-family:Rubik,sans-serif;font-weight:800;font-size:22px}
+.pass .who{font-size:14px;color:#ffd9d4}
+.stamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 12px}
+.st{aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.55);display:grid;place-items:center}
+.st svg{width:82%;height:82%;opacity:0;transform:scale(.4) rotate(-30deg);transition:.35s}
+.st.on{border-style:solid;border-color:#fff;background:rgba(255,255,255,.12)}
+.st.on svg{opacity:1;transform:none}
+.st.gift{border-color:var(--gold)}
+.pass .msg{font-weight:700;min-height:26px}
+.pass .qr{display:flex;gap:12px;align-items:center;margin-top:12px;background:#fff;color:#1c1716;border-radius:14px;padding:10px}
+.pass .qr svg{width:56px;height:56px;flex:none}
+.pass .qr b{display:block}
+.ctrl{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.ctrl .btn{flex:1;background:#fff;color:var(--redd)}
+.ctrl .btn.ghost{background:transparent;color:#fff}
+</style>
+<header class="hero"><div class="wrap">
+  <div>
+    <p class="kick">Code 2000 · programme de fidélité</p>
+    <h1>10 pizzas achetées, la 11ᵉ est offerte.</h1>
+    <p class="lead">Une carte de fidélité sur le téléphone du client, sans appli à télécharger. Du parrainage qui ramène de nouveaux clients, et un mail chaque mois qui fait revenir les habitués.</p>
+    <nav class="pills"><a href="#carte">La carte</a><a href="#parrainage">Le parrainage</a><a href="#mail">Le mail du mois</a><a href="#patron">Vos chiffres</a></nav>
+  </div>
+  <div class="phone" id="carte" aria-label="Carte de fidélité du client">
+    <div class="pass">
+      <div class="top"><span class="logo">CODE 2000</span><span class="who" id="who">Sarah · membre</span></div>
+      <div class="stamps" id="stamps"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="qr"><svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1716" d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM1 1v1h1V1zM5 1v1h1V1zM1 5v1h1V5zM4 4h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM4 6h1v1H4zM6 6h1v1H6z"/><path fill="#fff" d="M1 1h1v1H1zM5 1h1v1H5zM1 5h1v1H1z"/></svg><div><b>À scanner en caisse</b><span class="small">Ajouté dans Apple / Google Wallet</span></div></div>
+    </div>
+    <div class="ctrl"><button class="btn" id="add">+ Passage en caisse</button><button class="btn ghost" id="reset">Recommencer</button></div>
+  </div>
+</div></header>
+
+<style>
+section.band{padding:44px 0;border-bottom:1px solid var(--line)}
+section.band h2{font-size:clamp(28px,4.6vw,40px);max-width:22ch}
+section.band .intro{color:var(--soft);max-width:60ch;margin:10px 0 22px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.code{font-family:Rubik,sans-serif;font-weight:800;font-size:30px;letter-spacing:.04em;color:var(--red)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:16px}
+.flow .p{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.flow .p b{display:block;font-size:18px}
+.flow .arrow{font-size:26px;color:var(--red)}
+.ok{margin-top:14px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--basil) 14%,transparent);color:var(--ink);font-weight:600;display:none}
+.ok.show{display:block}
+</style>
+<section class="band" id="parrainage"><div class="wrap">
+  <h2>Un client fidèle ramène un ami, les deux sont récompensés.</h2>
+  <p class="intro">Chaque membre a son code. Quand un ami l'utilise lors de sa première commande, le parrain et l'ami reçoivent chacun leur cadeau, directement sur leur carte.</p>
+  <div class="two">
+    <div class="box">
+      <span class="small">Code de parrainage de Sarah</span>
+      <div class="code" id="refcode">SARAH-2K</div>
+      <label for="gift">Cadeau pour chacun</label>
+      <select id="gift"><option>Un tiramisu offert</option><option selected>Une boisson offerte</option><option>2 tampons bonus</option><option>-20 % sur la prochaine pizza</option></select>
+      <label for="friend">Prénom de l'ami</label>
+      <input id="friend" value="Léa" autocomplete="off">
+      <button class="btn" id="refgo" style="margin-top:14px;width:100%">Simuler la 1ʳᵉ commande de l'ami</button>
+    </div>
+    <div class="box">
+      <div class="flow">
+        <div class="p"><span class="small">Parrain</span><b>Sarah</b><span id="g1"></span></div>
+        <div class="arrow" aria-hidden="true">⇄</div>
+        <div class="p"><span class="small">Nouvelle cliente</span><b id="fname">Léa</b><span id="g2"></span></div>
+      </div>
+      <div class="ok" id="refok" aria-live="polite"></div>
+      <p class="small" style="margin-top:14px">Pour le patron, un nouveau client coûte le prix d'une boisson, au lieu d'une pub Facebook.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.mailw{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mailh{padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px;color:var(--soft)}
+.mailh b{color:var(--ink)}
+.mailb{padding:18px 16px}
+.mailb .bn{background:var(--red);color:#fff;border-radius:12px;padding:16px;margin-bottom:14px;font-family:Rubik,sans-serif;font-weight:800;font-size:22px;line-height:1.15}
+.mailb p{margin:0 0 10px;white-space:pre-wrap}
+.mailb .cta{display:inline-block;background:var(--basil);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700}
+.unsub{font-size:12px;color:var(--soft);padding:0 16px 14px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.busy{opacity:.55}
+</style>
+<section class="band" id="mail"><div class="wrap">
+  <h2>Chaque mois, un mail qui donne envie de revenir.</h2>
+  <p class="intro">Pas une newsletter identique pour tout le monde : chaque mail est écrit pour le client, selon sa pizza préférée, sa dernière visite et ses tampons.</p>
+  <div class="two">
+    <div class="box">
+      <label for="sc">Situation du client</label>
+      <select id="sc">
+        <option value="absent">Pas venu depuis 3 semaines</option>
+        <option value="proche">Plus que 2 tampons avant la pizza offerte</option>
+        <option value="anniv">C'est son anniversaire</option>
+        <option value="nouveau">Nouvelle pizza du mois</option>
+      </select>
+      <div class="row2">
+        <div><label for="cn">Prénom</label><input id="cn" value="Sarah"></div>
+        <div><label for="fav">Pizza préférée</label><input id="fav" value="4 fromages"></div>
+      </div>
+      <button class="btn" id="ai" style="margin-top:14px;width:100%">Voir une autre version du mail</button>
+      <p class="small" id="aimsg">Changez la situation, le prénom ou la pizza : le mail s'adapte au client.</p>
+    </div>
+    <div class="mailw" id="mailw" aria-live="polite">
+      <div class="mailh">De : <b>Code 2000</b><br>Objet : <b id="subj"></b></div>
+      <div class="mailb"><div class="bn" id="ban"></div><div id="body"></div><span class="cta" id="cta"></span></div>
+      <div class="unsub">Vous recevez ce mail car vous êtes membre du programme Code 2000. Se désinscrire.</div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.kpi strong{display:block;font-family:Rubik,sans-serif;font-size:clamp(30px,5vw,42px);line-height:1;color:var(--red)}
+.kpi span{color:var(--soft);font-size:14px}
+.bars{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--red)}
+.bar i.g{background:var(--basil)}
+.bar em{font-style:normal;text-align:end;font-weight:700}
+footer{padding:26px 0 40px;color:var(--soft);font-size:14px}
+</style>
+<section class="band" id="patron"><div class="wrap">
+  <h2>Le mois dernier, le programme vous a ramené 37 clients.</h2>
+  <p class="intro">Le patron reçoit ce résumé chaque mois. Il voit ce que le programme lui rapporte, en euros.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="bars" id="bars"></div>
+  <p class="small">Chiffres d'exemple, pour la démo.</p>
+</div></section>
+
+<footer><div class="wrap">Démo réalisée par Romain Castronovo pour Code 2000. Prototype de présentation : aucune donnée réelle n'est enregistrée.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pizza='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#f2b632"/><circle cx="20" cy="20" r="13.5" fill="#e04a2f"/><circle cx="14" cy="15" r="3" fill="#fff4dc"/><circle cx="25" cy="13" r="2.6" fill="#fff4dc"/><circle cx="24" cy="25" r="3.2" fill="#fff4dc"/><circle cx="14" cy="26" r="2.4" fill="#fff4dc"/><circle cx="19" cy="20" r="1.6" fill="#2f7d4a"/><circle cx="29" cy="20" r="1.4" fill="#2f7d4a"/></svg>';
+
+/* carte */
+let n=7;
+function drawCard(){
+  $('stamps').innerHTML=Array.from({length:10},(_,i)=>`<div class="st${i<n?' on':''}${i===9?' gift':''}">${pizza}</div>`).join('');
+  $('msg').textContent=n>=10?'🎉 Pizza offerte ! À valider en caisse.':`${n}/10 · encore ${10-n} avant votre pizza offerte`;
+  $('add').textContent=n>=10?'Utiliser la pizza offerte':'+ Passage en caisse';
+}
+$('add').addEventListener('click',()=>{n=n>=10?0:n+1;drawCard()});
+$('reset').addEventListener('click',()=>{n=0;drawCard()});
+drawCard();
+
+/* parrainage */
+function drawRef(done){
+  const g=$('gift').value,f=$('friend').value.trim()||'Ami';
+  $('fname').textContent=f;
+  $('g1').textContent=done?`✓ ${g}`:'';$('g2').textContent=done?`✓ ${g}`:'';
+  const ok=$('refok');ok.classList.toggle('show',!!done);
+  ok.textContent=done?`${f} a commandé avec le code SARAH-2K. Sarah et ${f} reçoivent chacune : ${g.toLowerCase()}. ${f} a maintenant sa propre carte (1/10).`:'';
+}
+$('refgo').addEventListener('click',()=>drawRef(true));
+$('gift').addEventListener('change',()=>drawRef(false));
+$('friend').addEventListener('input',()=>drawRef(false));
+drawRef(false);
+
+/* mail */
+const V={
+  absent:[
+    (c,f)=>({objet:`${c}, votre ${f} vous attend 🍕`,banniere:'Ça fait un moment !',corps:`Bonjour ${c},\n\nÇa fait 3 semaines qu'on ne vous a pas vu chez Code 2000, et votre ${f} commence à nous manquer.\n\nCette semaine, du lundi au jeudi, on vous offre la boisson avec votre pizza. Il suffit de montrer votre carte en caisse.`,bouton:'Voir la carte'}),
+    (c,f)=>({objet:`On pense à vous, ${c}`,banniere:'Le four vous attend',corps:`Bonjour ${c},\n\nLa dernière fois, c'était une ${f}. Ça remonte déjà à quelques semaines !\n\nPour vous donner une bonne raison de passer, votre prochain passage compte double sur votre carte de fidélité, jusqu'à dimanche.`,bouton:'Je passe'}),
+    (c,f)=>({objet:`Un petit cadeau pour votre retour, ${c}`,banniere:'Bon retour parmi nous',corps:`Bonjour ${c},\n\nOn ne vous a pas vu depuis un moment chez Code 2000. On vous a gardé une surprise : le dessert est offert avec votre ${f}, valable 15 jours.\n\nOn a hâte de vous revoir !`,bouton:'Réserver'})
+  ],
+  proche:[
+    (c,f)=>({objet:`Plus que 2 pizzas, ${c} !`,banniere:'8/10 : vous y êtes presque',corps:`Bonjour ${c},\n\nVotre carte affiche 8 tampons. Encore 2 pizzas et la suivante est offerte, ${f} comprise bien sûr.\n\nOn vous garde une table ce week-end ?`,bouton:'Commander'}),
+    (c,f)=>({objet:`${c}, votre pizza offerte est toute proche`,banniere:'Encore 2 tampons',corps:`Bonjour ${c},\n\nPlus que 2 passages chez Code 2000 et votre prochaine ${f} est pour nous.\n\nPetit bonus : cette semaine, venez à deux et les deux pizzas comptent sur votre carte.`,bouton:'Voir ma carte'})
+  ],
+  anniv:[
+    (c,f)=>({objet:`Joyeux anniversaire ${c} 🎂`,banniere:'Bon anniversaire !',corps:`Bonjour ${c},\n\nToute l'équipe de Code 2000 vous souhaite un très bel anniversaire.\n\nPour fêter ça, le dessert est offert pendant tout le mois. Une ${f} et un tiramisu, ça vous dit ?`,bouton:'Réserver'}),
+    (c,f)=>({objet:`${c}, c'est votre jour 🎉`,banniere:'On fête ça ?',corps:`Bonjour ${c},\n\nJoyeux anniversaire de la part de toute l'équipe !\n\nVotre cadeau vous attend sur votre carte : une ${f} offerte si vous venez à deux ou plus ce mois-ci. Il suffit de la montrer en caisse.`,bouton:'Je réserve'})
+  ],
+  nouveau:[
+    (c,f)=>({objet:`Nouvelle pizza du mois chez Code 2000`,banniere:'La pizza du mois est arrivée',corps:`Bonjour ${c},\n\nVous êtes fan de la ${f}, alors celle-ci devrait vous plaire : la pizza du mois, burrata, jambon de Parme et roquette, disponible jusqu'à la fin du mois.\n\nEt elle compte double sur votre carte de fidélité.`,bouton:'Je goûte'}),
+    (c,f)=>({objet:`${c}, on a une nouveauté pour vous`,banniere:'Nouveau au menu',corps:`Bonjour ${c},\n\nUne nouvelle pizza rejoint la carte ce mois-ci : la truffe et champignons, crème et mozzarella. Si vous aimez la ${f}, c'est la prochaine à tester.\n\nGoûtez-la avant la fin du mois et gagnez un tampon bonus.`,bouton:'Découvrir'})
+  ]
+};
+let vi=0;
+function showMail(m){
+  $('subj').textContent=m.objet;$('ban').textContent=m.banniere;
+  $('body').innerHTML=m.corps.split(/\n{2,}/).map(p=>`<p>${esc(p)}</p>`).join('');
+  $('cta').textContent=m.bouton;
+}
+const render=()=>{const l=V[$('sc').value];showMail(l[vi%l.length]($('cn').value.trim()||'Sarah',$('fav').value.trim()||'margherita'))};
+['sc','cn','fav'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='sc')vi=0;render()}));
+$('ai').addEventListener('click',()=>{vi++;$('mailw').classList.add('busy');setTimeout(()=>{render();$('mailw').classList.remove('busy')},250)});
+render();
+
+/* patron */
+const k=[['214','membres inscrits'],['37','clients revenus après un mail'],['12','nouveaux clients par parrainage'],['+1 240 €','de chiffre d\'affaires en plus']];
+$('kpis').innerHTML=k.map(([v,l])=>`<div class="kpi"><strong>${v}</strong><span>${l}</span></div>`).join('');
+const b=[['Retours après mail',37,''],['Parrainages',12,'g'],['Pizzas offertes',18,''],['Anniversaires fêtés',9,'g']];
+const mx=Math.max(...b.map(x=>x[1]));
+$('bars').innerHTML='<h3 style="font-size:18px;margin-bottom:6px">Ce mois-ci</h3>'+b.map(([l,v,c])=>`<div class="bar"><span>${l}</span><i class="${c}" style="width:${v/mx*100}%"></i><em>${v}</em></div>`).join('');
+}
+</script>
+</body>
+</html>
