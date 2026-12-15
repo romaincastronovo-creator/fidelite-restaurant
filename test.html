@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Test fidélité</title>
+<style>
+  :root { --c1: #c0392b; --c2: #f5f0e6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--c2); color: #222; }
+  main { max-width: 440px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; color: var(--c1); }
+  .sub { margin: 0 0 20px; color: #555; }
+  .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,.08); margin-bottom: 16px; }
+  label { display: block; font-size: .9rem; margin: 12px 0 4px; }
+  input[type=text], input[type=email], input[type=tel] { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 10px; font-size: 1rem; }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: .9rem; }
+  button { width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 10px; background: var(--c1); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--c1); border: 1px solid var(--c1); }
+  button:disabled { opacity: .6; }
+  .msg { margin-top: 12px; font-size: .95rem; }
+  .err { color: #b00020; }
+  .ok { color: #1b7f3a; }
+  .stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 16px 0; }
+  .stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--c1); }
+  .stamp.on { background: var(--c1); border-style: solid; }
+  .code { font-family: ui-monospace, monospace; font-size: 1.2rem; letter-spacing: 2px; background: var(--c2); padding: 6px 10px; border-radius: 8px; display: inline-block; }
+  .small { font-size: .8rem; color: #777; word-break: break-all; }
+  .hidden { display: none; }
+  .tag { display: inline-block; background: #222; color: #fff; font-size: .7rem; padding: 3px 8px; border-radius: 99px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">PAGE DE TEST</span>
+  <h1 id="restoNom">Chargement…</h1>
+  <p class="sub" id="restoInfo"></p>
+
+  <section class="card" id="blocInscription">
+    <h2 style="margin-top:0">Rejoindre le programme</h2>
+    <label for="prenom">Prénom</label>
+    <input id="prenom" type="text" maxlength="50" autocomplete="given-name">
+    <label for="email">Email</label>
+    <input id="email" type="email" maxlength="254" autocomplete="email">
+    <label for="tel">Téléphone (facultatif)</label>
+    <input id="tel" type="tel" maxlength="30" autocomplete="tel">
+    <label for="parrain">Code de parrainage (facultatif)</label>
+    <input id="parrain" type="text" maxlength="8" autocomplete="off" style="text-transform:uppercase">
+    <div class="check">
+      <input id="consent" type="checkbox">
+      <label for="consent" style="margin:0">J'accepte de recevoir les offres par email</label>
+    </div>
+    <button id="btnInscrire">Créer ma carte</button>
+    <div class="msg" id="msgInscription"></div>
+  </section>
+
+  <section class="card hidden" id="blocCarte">
+    <h2 style="margin-top:0">Ma carte — <span id="cPrenom"></span></h2>
+    <div class="stamps" id="stamps"></div>
+    <p><strong id="cTampons"></strong></p>
+    <p>Récompense : <span id="cRecompense"></span></p>
+    <p>Récompenses obtenues : <span id="cObtenues"></span></p>
+    <p>Mon code de parrainage :<br><span class="code" id="cCode"></span></p>
+    <button class="ghost" id="btnRafraichir">Rafraîchir</button>
+    <button class="ghost" id="btnOublier">Oublier cette carte sur cet appareil</button>
+    <p class="small">Identifiant de carte (secret) : <span id="cToken"></span></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  // Clé publique (publishable) : elle est faite pour être visible dans le navigateur.
+  // La sécurité vient des règles côté base (RLS + fonctions), pas du secret de cette clé.
+  const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const slugBrut = (params.get('r') || 'demo').toLowerCase();
+  const slug = /^[a-z0-9-]{3,40}$/.test(slugBrut) ? slugBrut : 'demo';
+  const cleStockage = 'fidelite_carte_' + slug;
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  let resto = null;
+
+  function lireToken() {
+    try { const t = localStorage.getItem(cleStockage); return t && UUID_RE.test(t) ? t : null; } catch { return null; }
+  }
+  function ecrireToken(t) { try { localStorage.setItem(cleStockage, t); } catch {} }
+  function effacerToken() { try { localStorage.removeItem(cleStockage); } catch {} }
+
+  async function rpc(fonction, corps) {
+    const rep = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fonction, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+      body: JSON.stringify(corps),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer'
+    });
+    const data = await rep.json().catch(() => null);
+    if (!rep.ok) throw new Error((data && data.message) || 'Erreur réseau');
+    return data;
+  }
+
+  function message(el, texte, ok) {
+    el.textContent = texte;
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
+
+  function couleurSure(c, defaut) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : defaut; }
+
+  async function chargerRestaurant() {
+    try {
+      const rows = await rpc('restaurant_public', { p_slug: slug });
+      if (!rows || !rows.length) { $('restoNom').textContent = 'Restaurant introuvable'; $('blocInscription').classList.add('hidden'); return false; }
+      resto = rows[0];
+      document.documentElement.style.setProperty('--c1', couleurSure(resto.couleur_principale, '#c0392b'));
+      document.documentElement.style.setProperty('--c2', couleurSure(resto.couleur_secondaire, '#f5f0e6'));
+      $('restoNom').textContent = resto.nom;
+      $('restoInfo').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
+      document.title = resto.nom + ' — Fidélité';
+      return true;
+    } catch (e) {
+      $('restoNom').textContent = 'Impossible de charger le restaurant';
+      $('restoInfo').textContent = e.message;
+      return false;
+    }
+  }
+
+  async function afficherCarte(token) {
+    const rows = await rpc('carte_client', { p_token: token });
+    if (!rows || !rows.length) { effacerToken(); return false; }
+    const c = rows[0];
+    $('cPrenom').textContent = c.prenom;
+    $('cRecompense').textContent = c.recompense;
+    $('cObtenues').textContent = String(c.recompenses_obtenues);
+    $('cCode').textContent = c.code_parrainage;
+    $('cToken').textContent = token;
+    const affiches = Math.min(c.tampons, c.tampons_requis);
+    $('cTampons').textContent = c.tampons >= c.tampons_requis
+      ? '🎉 Récompense disponible ! (' + c.tampons + ' tampons)'
+      : c.tampons + ' / ' + c.tampons_requis + ' tampons';
+    const grille = $('stamps');
+    grille.replaceChildren();
+    for (let i = 0; i < c.tampons_requis; i++) {
+      const d = document.createElement('div');
+      d.className = 'stamp' + (i < affiches ? ' on' : '');
+      grille.appendChild(d);
+    }
+    $('blocInscription').classList.add('hidden');
+    $('blocCarte').classList.remove('hidden');
+    return true;
+  }
+
+  $('btnInscrire').addEventListener('click', async () => {
+    const msg = $('msgInscription');
+    const prenom = $('prenom').value.trim();
+    const email = $('email').value.trim();
+    if (!prenom) return message(msg, 'Indique ton prénom.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return message(msg, 'Email invalide.');
+    const btn = $('btnInscrire');
+    btn.disabled = true;
+    try {
+      const rows = await rpc('inscrire_client', {
+        p_slug: slug,
+        p_prenom: prenom,
+        p_email: email,
+        p_telephone: $('tel').value.trim() || null,
+        p_code_parrain: $('parrain').value.trim() || null,
+        p_consentement: $('consent').checked
+      });
+      const r = rows && rows[0];
+      if (r && r.deja_inscrit) {
+        message(msg, 'Cet email a déjà une carte dans ce restaurant. (Récupération par email : à venir.)');
+      } else if (r && r.token) {
+        ecrireToken(r.token);
+        await afficherCarte(r.token);
+      } else {
+        message(msg, 'Réponse inattendue.');
+      }
+    } catch (e) {
+      message(msg, e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('btnRafraichir').addEventListener('click', () => { const t = lireToken(); if (t) afficherCarte(t).catch(() => {}); });
+  $('btnOublier').addEventListener('click', () => {
+    effacerToken();
+    $('blocCarte').classList.add('hidden');
+    $('blocInscription').classList.remove('hidden');
+  });
+
+  (async () => {
+    if (!(await chargerRestaurant())) return;
+    const t = lireToken();
+    if (t) { try { await afficherCarte(t); } catch {} }
+  })();
+})();
+</script>
+</body>
+</html>
