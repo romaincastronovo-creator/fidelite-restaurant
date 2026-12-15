@@ -89,6 +89,13 @@
     </div>
     <button id="btnInscrire">Créer ma carte</button>
     <div class="msg" id="msgInscription"></div>
+    <p class="center" style="margin:14px 0 0;font-size:.9rem"><a href="#" id="lienRecup" style="color:var(--c1)">Vous avez déjà une carte ? La retrouver</a></p>
+    <div id="blocRecup" class="hidden">
+      <label for="emailRecup">Email utilisé à l'inscription</label>
+      <input id="emailRecup" type="email" maxlength="254" autocomplete="email" inputmode="email">
+      <button class="ghost" id="btnRecup">Recevoir le lien de ma carte par email</button>
+      <div class="msg" id="msgRecup"></div>
+    </div>
   </section>
 
   <!-- CARTE -->
@@ -339,7 +346,9 @@
       });
       const r = rows && rows[0];
       if (r && r.deja_inscrit) {
-        message(msg, 'Cet email a déjà une carte ici. Utilisez le lien de votre carte, ou demandez au restaurant.');
+        message(msg, 'Cet email a déjà une carte ici. Recevez son lien par email ci-dessous.');
+        $('emailRecup').value = email;
+        $('blocRecup').classList.remove('hidden');
       } else if (r && r.token) {
         token = r.token; ecrireToken(token);
         await afficherCarte(); demarrerRafraichissement();
@@ -351,6 +360,22 @@
     } finally {
       btn.disabled = false; btn.textContent = 'Créer ma carte';
     }
+  });
+
+  $('lienRecup').addEventListener('click', (e) => {
+    e.preventDefault();
+    $('blocRecup').classList.toggle('hidden');
+    if (!$('emailRecup').value) $('emailRecup').value = $('email').value.trim();
+  });
+  $('btnRecup').addEventListener('click', async () => {
+    const email = $('emailRecup').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return message($('msgRecup'), 'Adresse email invalide.');
+    const b = $('btnRecup'); b.disabled = true;
+    try {
+      await rpc('demander_lien_carte', { p_slug: slug, p_email: email });
+      message($('msgRecup'), 'Si cette adresse a une carte ici, vous allez recevoir le lien dans quelques minutes (pensez aux spams).', true);
+    } catch (e) { message($('msgRecup'), e.message); }
+    finally { setTimeout(() => { b.disabled = false; }, 10000); }
   });
 
   $('btnRafraichir').addEventListener('click', () => { if (token) afficherCarte().catch(() => {}); });

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Affiche fidélité</title>
+<style>
+  :root { --c1: #c0392b; --c2: #f5f0e6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #e9e9ec; color: #1d1d1d; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .barre { max-width: 210mm; margin: 16px auto 0; display: flex; gap: 10px; padding: 0 12px; }
+  .barre button { flex: 1; padding: 14px; border: 0; border-radius: 12px; background: #1d1d1d; color: #fff; font-size: 1rem; font-weight: 600; }
+  .barre p { margin: 0; }
+  .page { width: 210mm; min-height: 297mm; margin: 16px auto; background: var(--c2); padding: 22mm 18mm; display: flex; flex-direction: column; align-items: center; text-align: center; box-shadow: 0 6px 30px rgba(0,0,0,.15); }
+  .logo { max-width: 40mm; max-height: 30mm; border-radius: 10px; margin-bottom: 6mm; }
+  .nom { font-size: 15mm; line-height: 1.05; font-weight: 800; color: var(--c1); margin: 0; }
+  .accroche { font-size: 9mm; font-weight: 700; margin: 10mm 0 3mm; line-height: 1.15; }
+  .regle { font-size: 6.5mm; margin: 0; color: #333; }
+  .qrbox { background: #fff; border-radius: 8mm; padding: 7mm; margin: 10mm 0 6mm; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  canvas { width: 95mm; height: 95mm; image-rendering: pixelated; display: block; }
+  .etapes { display: flex; gap: 6mm; margin-top: 4mm; font-size: 4.6mm; }
+  .etapes div { background: #fff; border-radius: 4mm; padding: 4mm; flex: 1; }
+  .etapes b { display: block; color: var(--c1); font-size: 7mm; }
+  .bonus { margin-top: 7mm; font-size: 5.5mm; font-weight: 600; }
+  .url { margin-top: auto; padding-top: 6mm; font-size: 3.6mm; color: #666; word-break: break-all; }
+  .err { text-align: center; padding: 40px; color: #b00020; }
+  @media screen and (max-width: 820px) { .page { transform-origin: top center; } }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background: none; }
+    .barre { display: none; }
+    .page { margin: 0; box-shadow: none; width: 210mm; height: 297mm; }
+  }
+</style>
+</head>
+<body>
+<div class="barre">
+  <button id="btnImprimer">🖨️ Imprimer / enregistrer en PDF</button>
+</div>
+<div class="page" id="page">
+  <img id="logo" class="logo" alt="" hidden>
+  <h1 class="nom" id="nom">Chargement…</h1>
+  <p class="accroche">Rejoignez notre programme de fidélité</p>
+  <p class="regle" id="regle"></p>
+  <div class="qrbox"><canvas id="qr" width="580" height="580" aria-label="QR code d'inscription"></canvas></div>
+  <div class="etapes">
+    <div><b>1</b>Scannez avec l'appareil photo</div>
+    <div><b>2</b>Créez votre carte en 20 secondes</div>
+    <div><b>3</b>Montrez-la à chaque visite</div>
+  </div>
+  <p class="bonus" id="bonus"></p>
+  <p class="url" id="url"></p>
+</div>
+
+<script src="js/qrcode.js"></script>
+<script>
+(() => {
+  'use strict';
+  const URL_SB = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  const CLE = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+  const $ = (id) => document.getElementById(id);
+  const brut = (new URLSearchParams(location.search).get('r') || '').toLowerCase();
+  const slug = /^[a-z0-9-]{3,40}$/.test(brut) ? brut : '';
+  const couleurSure = (c, d) => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : d;
+  $('btnImprimer').addEventListener('click', () => window.print());
+
+  function dessinerQR(texte) {
+    const qr = qrcode(0, 'M'); qr.addData(texte); qr.make();
+    const n = qr.getModuleCount(), marge = 2, cv = $('qr'), ctx = cv.getContext('2d'), t = cv.width, cel = t / (n + marge * 2);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, t, t); ctx.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+      if (qr.isDark(y, x)) ctx.fillRect(Math.floor((x + marge) * cel), Math.floor((y + marge) * cel), Math.ceil(cel), Math.ceil(cel));
+  }
+
+  (async () => {
+    if (!slug) { document.body.innerHTML = '<p class="err">Lien invalide.</p>'; return; }
+    try {
+      const rep = await fetch(URL_SB + '/rest/v1/rpc/restaurant_public', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CLE },
+        body: JSON.stringify({ p_slug: slug }), credentials: 'omit'
+      });
+      const rows = await rep.json();
+      if (!rep.ok || !rows || !rows.length) throw new Error('Restaurant introuvable');
+      const r = rows[0];
+      document.documentElement.style.setProperty('--c1', couleurSure(r.couleur_principale, '#c0392b'));
+      document.documentElement.style.setProperty('--c2', couleurSure(r.couleur_secondaire, '#f5f0e6'));
+      $('nom').textContent = r.nom;
+      document.title = 'Affiche fidélité — ' + r.nom;
+      $('regle').textContent = r.tampons_requis + ' tampons = ' + r.recompense;
+      if (r.bonus_parrainage > 0) $('bonus').textContent = 'Parrainez vos amis : +' + r.bonus_parrainage + ' tampon' + (r.bonus_parrainage > 1 ? 's' : '') + ' bonus pour vous à leur première visite !';
+      if (r.logo_url && /^https:\/\//.test(r.logo_url)) { $('logo').src = r.logo_url; $('logo').hidden = false; }
+      const lien = location.origin + location.pathname.replace(/[^/]*$/, '') + 'carte.html?r=' + encodeURIComponent(r.slug);
+      dessinerQR(lien);
+      $('url').textContent = lien;
+    } catch (e) {
+      document.body.innerHTML = '';
+      const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message; document.body.appendChild(p);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

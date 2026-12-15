@@ -56,15 +56,15 @@ button,input,select,textarea{font:inherit;font-size:16px}
   <div>
     <p class="kick">Votre restaurant · programme de fidélité</p>
     <h1>10 pizzas achetées, la 11ᵉ est offerte.</h1>
-    <p class="lead">Une carte de fidélité sur le téléphone du client, sans appli à télécharger. Du parrainage qui ramène de nouveaux clients, et un mail chaque mois qui fait revenir les habitués.</p>
-    <nav class="pills"><a href="#carte">La carte</a><a href="#parrainage">Le parrainage</a><a href="#mail">Le mail du mois</a><a href="#patron">Vos chiffres</a></nav>
+    <p class="lead">Une carte de fidélité sur le téléphone du client, sans appli à télécharger. Du parrainage qui ramène de nouveaux clients, et des mails automatiques qui font revenir les habitués.</p>
+    <nav class="pills"><a href="#carte">La carte</a><a href="#parrainage">Le parrainage</a><a href="#mail">Les mails</a><a href="#patron">Vos chiffres</a><a href="#essayer">Essayer</a></nav>
   </div>
   <div class="phone" id="carte" aria-label="Carte de fidélité du client">
     <div class="pass">
       <div class="top"><span class="logo">RESTAURANT</span><span class="who" id="who">Sarah · membre</span></div>
       <div class="stamps" id="stamps"></div>
       <div class="msg" id="msg" aria-live="polite"></div>
-      <div class="qr"><svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1716" d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM1 1v1h1V1zM5 1v1h1V1zM1 5v1h1V5zM4 4h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM4 6h1v1H4zM6 6h1v1H6z"/><path fill="#fff" d="M1 1h1v1H1zM5 1h1v1H5zM1 5h1v1H1z"/></svg><div><b>À scanner en caisse</b><span class="small">Ajouté dans Apple / Google Wallet</span></div></div>
+      <div class="qr"><svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1716" d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM1 1v1h1V1zM5 1v1h1V1zM1 5v1h1V5zM4 4h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM4 6h1v1H4zM6 6h1v1H6z"/><path fill="#fff" d="M1 1h1v1H1zM5 1h1v1H5zM1 5h1v1H1z"/></svg><div><b>À scanner en caisse</b><span class="small">Sur le téléphone, sans appli à installer</span></div></div>
     </div>
     <div class="ctrl"><button class="btn" id="add">+ Passage en caisse</button><button class="btn ghost" id="reset">Recommencer</button></div>
   </div>
@@ -89,16 +89,16 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 </style>
 <section class="band" id="parrainage"><div class="wrap">
   <h2>Un client fidèle ramène un ami, les deux sont récompensés.</h2>
-  <p class="intro">Chaque membre a son code. Quand un ami l'utilise lors de sa première commande, le parrain et l'ami reçoivent chacun leur cadeau, directement sur leur carte.</p>
+  <p class="intro">Chaque membre a son code. Quand un ami s'inscrit avec ce code, le parrain reçoit des tampons bonus dès la première visite de son ami, et un mail pour le prévenir.</p>
   <div class="two">
     <div class="box">
       <span class="small">Code de parrainage de Sarah</span>
-      <div class="code" id="refcode">SARAH-2K</div>
-      <label for="gift">Cadeau pour chacun</label>
-      <select id="gift"><option>Un tiramisu offert</option><option selected>Une boisson offerte</option><option>2 tampons bonus</option><option>-20 % sur la prochaine pizza</option></select>
+      <div class="code" id="refcode">7F3A9C2B</div>
+      <label for="gift">Bonus pour le parrain (réglable par le restaurant)</label>
+      <select id="gift"><option selected>1 tampon bonus</option><option>2 tampons bonus</option><option>3 tampons bonus</option></select>
       <label for="friend">Prénom de l'ami</label>
       <input id="friend" value="Léa" autocomplete="off">
-      <button class="btn" id="refgo" style="margin-top:14px;width:100%">Simuler la 1ʳᵉ commande de l'ami</button>
+      <button class="btn" id="refgo" style="margin-top:14px;width:100%">Simuler la 1ʳᵉ visite de l'ami</button>
     </div>
     <div class="box">
       <div class="flow">
@@ -125,23 +125,22 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 .busy{opacity:.55}
 </style>
 <section class="band" id="mail"><div class="wrap">
-  <h2>Chaque mois, un mail qui donne envie de revenir.</h2>
-  <p class="intro">Pas une newsletter identique pour tout le monde : chaque mail est écrit pour le client, selon sa pizza préférée, sa dernière visite et ses tampons.</p>
+  <h2>Des mails qui donnent envie de revenir.</h2>
+  <p class="intro">Ils partent tout seuls : quand un client ne vient plus, le jour de son anniversaire, quand un ami utilise son code, et quand le restaurant met un plat à la une. Chaque mail reprend le prénom du client et l'état de sa carte.</p>
   <div class="two">
     <div class="box">
       <label for="sc">Situation du client</label>
       <select id="sc">
-        <option value="absent">Pas venu depuis 3 semaines</option>
-        <option value="proche">Plus que 2 tampons avant la pizza offerte</option>
+        <option value="absent">Pas venu depuis un moment (délai choisi par le restaurant)</option>
         <option value="anniv">C'est son anniversaire</option>
-        <option value="nouveau">Nouvelle pizza du mois</option>
+        <option value="parrain">Un ami a utilisé son code</option>
+        <option value="nouveau">Plat à la une (écrit par le restaurant)</option>
       </select>
       <div class="row2">
         <div><label for="cn">Prénom</label><input id="cn" value="Sarah"></div>
-        <div><label for="fav">Pizza préférée</label><input id="fav" value="4 fromages"></div>
+        <div><label for="fav">Tampons sur sa carte</label><input id="fav" type="number" min="0" max="10" value="6"></div>
       </div>
-      <button class="btn" id="ai" style="margin-top:14px;width:100%">Voir une autre version du mail</button>
-      <p class="small" id="aimsg">Changez la situation, le prénom ou la pizza : le mail s'adapte au client.</p>
+      <p class="small" id="aimsg" style="margin-top:14px">Changez la situation, le prénom ou les tampons : c'est le vrai texte envoyé par le programme.</p>
     </div>
     <div class="mailw" id="mailw" aria-live="polite">
       <div class="mailh">De : <b>Votre restaurant</b><br>Objet : <b id="subj"></b></div>
@@ -165,14 +164,22 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 footer{padding:26px 0 40px;color:var(--soft);font-size:14px}
 </style>
 <section class="band" id="patron"><div class="wrap">
-  <h2>Le mois dernier, le programme vous a ramené 37 clients.</h2>
-  <p class="intro">Le patron reçoit ce résumé chaque mois. Il voit ce que le programme lui rapporte, en euros.</p>
+  <h2>Vos chiffres, en direct dans votre espace.</h2>
+  <p class="intro">Depuis sa tablette de caisse, le patron scanne les cartes, retrouve ses clients, programme ses mails et suit chaque mois les visites, les nouveaux clients, les parrainages et les récompenses.</p>
   <div class="kpis" id="kpis"></div>
   <div class="bars" id="bars"></div>
   <p class="small">Chiffres d'exemple, pour la démo.</p>
 </div></section>
 
-<footer><div class="wrap">Démo réalisée par Romain Castronovo. Prototype de présentation : aucune donnée réelle n'est enregistrée.</div></footer>
+<section class="band" id="essayer"><div class="wrap">
+  <h2>Essayez la vraie démo.</h2>
+  <p class="intro">Inscrivez-vous comme un client, puis passez de l'autre côté du comptoir pour tamponner votre carte.</p>
+  <div class="ctrl" style="max-width:640px">
+    <a class="btn" href="carte.html?r=demo" style="text-align:center;text-decoration:none;background:var(--red);color:#fff">Ouvrir la carte client</a>
+    <a class="btn" href="patron.html" style="text-align:center;text-decoration:none;background:var(--ink);color:#fff">Ouvrir l'espace patron</a>
+  </div>
+</div></section>
+<footer><div class="wrap">Démo réalisée par Romain Castronovo. Les exemples de cette page sont fictifs ; les boutons « Essayez la vraie démo » ouvrent le programme réel.</div></footer>
 
 <script>
 {
@@ -195,9 +202,9 @@ drawCard();
 function drawRef(done){
   const g=$('gift').value,f=$('friend').value.trim()||'Ami';
   $('fname').textContent=f;
-  $('g1').textContent=done?`✓ ${g}`:'';$('g2').textContent=done?`✓ ${g}`:'';
+  $('g1').textContent=done?`✓ ${g}`:'';$('g2').textContent=done?'✓ Sa carte : 1/10':'';
   const ok=$('refok');ok.classList.toggle('show',!!done);
-  ok.textContent=done?`${f} a commandé avec le code SARAH-2K. Sarah et ${f} reçoivent chacune : ${g.toLowerCase()}. ${f} a maintenant sa propre carte (1/10).`:'';
+  ok.textContent=done?`${f} s'est inscrite avec le code 7F3A9C2B et vient de recevoir son 1er tampon. Sarah reçoit ${g.toLowerCase()} et un mail « Votre tampon bonus est arrivé ».`:'';
 }
 $('refgo').addEventListener('click',()=>drawRef(true));
 $('gift').addEventListener('change',()=>drawRef(false));
@@ -205,40 +212,26 @@ $('friend').addEventListener('input',()=>drawRef(false));
 drawRef(false);
 
 /* mail */
+const etat=t=>t>=10?'🎉 Votre carte est pleine : votre pizza offerte vous attend !':`Votre carte : ${t}/10 — plus que ${10-t} tampon${10-t>1?'s':''} avant votre pizza offerte.`;
 const V={
-  absent:[
-    (c,f)=>({objet:`${c}, votre ${f} vous attend 🍕`,banniere:'Ça fait un moment !',corps:`Bonjour ${c},\n\nÇa fait 3 semaines qu'on ne vous a pas vu chez nous, et votre ${f} commence à nous manquer.\n\nCette semaine, du lundi au jeudi, on vous offre la boisson avec votre pizza. Il suffit de montrer votre carte en caisse.`,bouton:'Voir la carte'}),
-    (c,f)=>({objet:`On pense à vous, ${c}`,banniere:'Le four vous attend',corps:`Bonjour ${c},\n\nLa dernière fois, c'était une ${f}. Ça remonte déjà à quelques semaines !\n\nPour vous donner une bonne raison de passer, votre prochain passage compte double sur votre carte de fidélité, jusqu'à dimanche.`,bouton:'Je passe'}),
-    (c,f)=>({objet:`Un petit cadeau pour votre retour, ${c}`,banniere:'Bon retour parmi nous',corps:`Bonjour ${c},\n\nOn ne vous a pas vu depuis un moment chez nous. On vous a gardé une surprise : le dessert est offert avec votre ${f}, valable 15 jours.\n\nOn a hâte de vous revoir !`,bouton:'Réserver'})
-  ],
-  proche:[
-    (c,f)=>({objet:`Plus que 2 pizzas, ${c} !`,banniere:'8/10 : vous y êtes presque',corps:`Bonjour ${c},\n\nVotre carte affiche 8 tampons. Encore 2 pizzas et la suivante est offerte, ${f} comprise bien sûr.\n\nOn vous garde une table ce week-end ?`,bouton:'Commander'}),
-    (c,f)=>({objet:`${c}, votre pizza offerte est toute proche`,banniere:'Encore 2 tampons',corps:`Bonjour ${c},\n\nPlus que 2 passages chez nous et votre prochaine ${f} est pour nous.\n\nPetit bonus : cette semaine, venez à deux et les deux pizzas comptent sur votre carte.`,bouton:'Voir ma carte'})
-  ],
-  anniv:[
-    (c,f)=>({objet:`Joyeux anniversaire ${c} 🎂`,banniere:'Bon anniversaire !',corps:`Bonjour ${c},\n\nToute l'équipe vous souhaite un très bel anniversaire.\n\nPour fêter ça, le dessert est offert pendant tout le mois. Une ${f} et un tiramisu, ça vous dit ?`,bouton:'Réserver'}),
-    (c,f)=>({objet:`${c}, c'est votre jour 🎉`,banniere:'On fête ça ?',corps:`Bonjour ${c},\n\nJoyeux anniversaire de la part de toute l'équipe !\n\nVotre cadeau vous attend sur votre carte : une ${f} offerte si vous venez à deux ou plus ce mois-ci. Il suffit de la montrer en caisse.`,bouton:'Je réserve'})
-  ],
-  nouveau:[
-    (c,f)=>({objet:`Nouvelle pizza du mois chez nous`,banniere:'La pizza du mois est arrivée',corps:`Bonjour ${c},\n\nVous êtes fan de la ${f}, alors celle-ci devrait vous plaire : la pizza du mois, burrata, jambon de Parme et roquette, disponible jusqu'à la fin du mois.\n\nEt elle compte double sur votre carte de fidélité.`,bouton:'Je goûte'}),
-    (c,f)=>({objet:`${c}, on a une nouveauté pour vous`,banniere:'Nouveau au menu',corps:`Bonjour ${c},\n\nUne nouvelle pizza rejoint la carte ce mois-ci : la truffe et champignons, crème et mozzarella. Si vous aimez la ${f}, c'est la prochaine à tester.\n\nGoûtez-la avant la fin du mois et gagnez un tampon bonus.`,bouton:'Découvrir'})
-  ]
+  absent:(c,t)=>({objet:`${c}, vous nous manquez chez Votre restaurant !`,banniere:`Vous nous manquez, ${c} !`,corps:`Ça fait un moment qu'on ne vous a pas vu chez Votre restaurant… et vous nous manquez !\n\nVotre carte de fidélité vous attend : chaque visite vous rapproche de votre pizza offerte.\n\n${etat(t)}`,bouton:'Voir ma carte'}),
+  anniv:(c,t)=>({objet:`Joyeux anniversaire ${c} 🎂 Un cadeau vous attend`,banniere:`Joyeux anniversaire ${c} ! 🎂`,corps:`Toute l'équipe de Votre restaurant vous souhaite un très joyeux anniversaire ! 🎉\n\nPour fêter ça, on vous offre : un dessert offert (cadeau choisi par le restaurant).\nPrésentez ce mail ou votre carte lors de votre prochaine visite (valable 30 jours).\n\n${etat(t)}`,bouton:'Voir ma carte'}),
+  parrain:(c,t)=>({objet:`Léa a utilisé votre code de parrainage 🎉`,banniere:`Merci ${c} !`,corps:`Léa vient de rejoindre le programme de fidélité de Votre restaurant avec votre code.\n\nDès sa première visite, vous recevrez 1 tampon bonus sur votre carte.`,bouton:'Voir ma carte'}),
+  nouveau:(c,t)=>({objet:`Nouveau : la pizza truffe 🍕 — Votre restaurant`,banniere:'Nouveau : la pizza truffe 🍕',corps:`Bonjour ${c},\n\nCette semaine, découvrez notre nouvelle pizza à la crème de truffe et champignons frais. Disponible jusqu'à dimanche, en salle et à emporter !\n\n${etat(t)}`,bouton:'Voir ma carte'})
 };
-let vi=0;
 function showMail(m){
   $('subj').textContent=m.objet;$('ban').textContent=m.banniere;
   $('body').innerHTML=m.corps.split(/\n{2,}/).map(p=>`<p>${esc(p)}</p>`).join('');
   $('cta').textContent=m.bouton;
 }
-const render=()=>{const l=V[$('sc').value];showMail(l[vi%l.length]($('cn').value.trim()||'Sarah',$('fav').value.trim()||'margherita'))};
-['sc','cn','fav'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='sc')vi=0;render()}));
-$('ai').addEventListener('click',()=>{vi++;$('mailw').classList.add('busy');setTimeout(()=>{render();$('mailw').classList.remove('busy')},250)});
+const render=()=>{const t=Math.max(0,Math.min(10,parseInt($('fav').value,10)||0));showMail(V[$('sc').value]($('cn').value.trim()||'Sarah',t))};
+['sc','cn','fav'].forEach(id=>$(id).addEventListener('input',render));
 render();
 
 /* patron */
-const k=[['214','membres inscrits'],['37','clients revenus après un mail'],['12','nouveaux clients par parrainage'],['+1 240 €','de chiffre d\'affaires en plus']];
+const k=[['214','clients inscrits'],['126','visites tamponnées ce mois'],['12','parrainages réussis'],['18','récompenses remises']];
 $('kpis').innerHTML=k.map(([v,l])=>`<div class="kpi"><strong>${v}</strong><span>${l}</span></div>`).join('');
-const b=[['Retours après mail',37,''],['Parrainages',12,'g'],['Pizzas offertes',18,''],['Anniversaires fêtés',9,'g']];
+const b=[['Nouveaux clients',31,''],['Parrainages',12,'g'],['Pizzas offertes',18,''],['Mails envoyés',64,'g']];
 const mx=Math.max(...b.map(x=>x[1]));
 $('bars').innerHTML='<h3 style="font-size:18px;margin-bottom:6px">Ce mois-ci</h3>'+b.map(([l,v,c])=>`<div class="bar"><span>${l}</span><i class="${c}" style="width:${v/mx*100}%"></i><em>${v}</em></div>`).join('');
 }

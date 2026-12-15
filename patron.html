@@ -48,8 +48,8 @@
   .statut { font-size: .8rem; font-weight: 700; padding: 4px 8px; border-radius: 99px; background: #eee; white-space: nowrap; }
   .statut.programmee { background: #e8f0ff; color: #1d4ed8; } .statut.envoyee { background: #e7f6ec; color: #1b7f3a; }
   .statut.en_cours { background: #fff6dd; color: #9a6b00; } .statut.annulee { background: #f3f3f3; color: #888; }
-  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #e7e7ea; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
-  .tabs button { background: transparent; color: #444; padding: 10px; font-size: .95rem; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: #e7e7ea; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
+  .tabs button { background: transparent; color: #444; padding: 10px 2px; font-size: .88rem; }
   .tabs button.on { background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
   .scan-btn { width: 100%; padding: 28px; font-size: 1.2rem; border-radius: 18px; }
   video { width: 100%; border-radius: 14px; background: #000; aspect-ratio: 1; object-fit: cover; }
@@ -94,6 +94,21 @@
       <input id="loginMdp" type="password" autocomplete="current-password">
       <button class="full" id="btnLogin">Se connecter</button>
       <div class="msg" id="msgLogin"></div>
+      <p class="center" style="margin:6px 0 0;font-size:.9rem"><a href="#" id="lienOubli" style="color:var(--c1)">Mot de passe oublié ?</a></p>
+    </div>
+  </section>
+
+  <!-- NOUVEAU MOT DE PASSE (après le lien reçu par mail) -->
+  <section id="vueNouveauMdp" class="hidden">
+    <div class="card" style="max-width:420px;margin:40px auto">
+      <h1>Nouveau mot de passe</h1>
+      <p class="meta" style="margin:6px 0 0">Au moins 10 caractères. Utilisez un mot de passe que vous n'utilisez nulle part ailleurs.</p>
+      <label for="mdp1">Nouveau mot de passe</label>
+      <input id="mdp1" type="password" autocomplete="new-password">
+      <label for="mdp2">Confirmer</label>
+      <input id="mdp2" type="password" autocomplete="new-password">
+      <button class="full" id="btnNouveauMdp">Enregistrer et me connecter</button>
+      <div class="msg" id="msgNouveauMdp"></div>
     </div>
   </section>
 
@@ -105,10 +120,11 @@
     </div>
 
     <div class="tabs" role="tablist">
-      <button class="on" data-onglet="ongletScan">Scanner</button>
+      <button class="on" data-onglet="ongletScan">Scan</button>
       <button data-onglet="ongletClients">Clients</button>
       <button data-onglet="ongletMails">Mails</button>
       <button data-onglet="ongletStats">Stats</button>
+      <button data-onglet="ongletResto">Resto</button>
     </div>
 
     <!-- Fiche client (après scan ou clic) -->
@@ -205,6 +221,50 @@
       </div>
     </div>
 
+    <!-- Onglet resto -->
+    <div id="ongletResto" class="hidden">
+      <div class="card">
+        <h2>Mon restaurant</h2>
+        <label for="rNom">Nom affiché aux clients</label>
+        <input type="text" id="rNom" maxlength="80">
+        <label>Logo <span style="font-weight:400;color:#888">(facultatif)</span></label>
+        <div style="display:flex;align-items:center;gap:12px">
+          <img id="rLogoApercu" class="hidden" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:12px;background:#f4f4f5">
+          <input type="file" id="rLogo" accept="image/jpeg,image/png,image/webp" style="flex:1">
+        </div>
+        <button class="grey hidden" id="rLogoRetirer" style="margin-top:8px;padding:8px 12px;font-size:.85rem">Retirer le logo</button>
+        <div class="grid" style="margin-top:4px">
+          <div><label for="rC1">Couleur principale</label><input type="color" id="rC1" style="width:100%;height:46px;border:0;background:none"></div>
+          <div><label for="rC2">Couleur de fond</label><input type="color" id="rC2" style="width:100%;height:46px;border:0;background:none"></div>
+        </div>
+        <div class="grid">
+          <div><label for="rTampons">Tampons pour 1 récompense</label><input type="number" id="rTampons" min="3" max="30"></div>
+          <div><label for="rBonus">Bonus parrainage (tampons)</label><input type="number" id="rBonus" min="0" max="10"></div>
+        </div>
+        <label for="rRecompense">Récompense</label>
+        <input type="text" id="rRecompense" maxlength="120" placeholder="Ex. Une pizza offerte">
+        <label>Aperçu de la carte client</label>
+        <div id="rApercu" style="border-radius:14px;padding:14px;text-align:center">
+          <img id="rApercuLogo" class="hidden" alt="" style="max-height:48px;max-width:48px;border-radius:8px">
+          <div id="rApercuNom" style="font-weight:700;font-size:1.2rem"></div>
+          <div id="rApercuRegle" style="color:#555;font-size:.9rem;margin-top:2px"></div>
+          <div id="rApercuTampons" style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:10px"></div>
+        </div>
+        <button class="full" id="btnResto">Enregistrer</button>
+        <div class="msg" id="msgResto"></div>
+      </div>
+
+      <div class="card">
+        <h2>Affiche pour le comptoir</h2>
+        <p class="meta" style="margin:0">Une affiche A4 avec un QR code : vos clients le scannent avec leur téléphone pour créer leur carte.</p>
+        <button class="full" id="btnAffiche">Ouvrir l'affiche à imprimer</button>
+        <label>Lien d'inscription (pour vos réseaux sociaux)</label>
+        <input type="text" id="lienInscription" readonly>
+        <button class="full ghost" id="btnCopierLien" style="margin-top:10px">Copier le lien</button>
+        <div class="msg" id="msgAffiche"></div>
+      </div>
+    </div>
+
     <!-- Onglet stats -->
     <div id="ongletStats" class="hidden">
       <div class="grid" id="stats"></div>
@@ -264,7 +324,7 @@
     });
     const d = await rep.json().catch(() => null);
     if (rep.status === 401) { deconnecter(); throw new Error('Session expirée, reconnectez-vous.'); }
-    if (!rep.ok) throw new Error((d && d.message) || 'Erreur');
+    if (!rep.ok) throw new Error((d && (d.message || d.msg || d.error_description)) || 'Erreur');
     return d;
   }
   const rpc = (f, corps) => api('/rest/v1/rpc/' + f, { method: 'POST', body: JSON.stringify(corps) });
@@ -288,6 +348,48 @@
   });
   $('loginMdp').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnLogin').click(); });
 
+  // ---------- mot de passe oublié ----------
+  $('lienOubli').addEventListener('click', async (e) => {
+    e.preventDefault();
+    const email = $('loginEmail').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg($('msgLogin'), 'Indiquez d\'abord votre email ci-dessus, puis touchez « Mot de passe oublié ? ».');
+    try {
+      const retour = location.origin + location.pathname;
+      const rep = await fetch(SUPABASE_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent(retour), {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+        body: JSON.stringify({ email }), credentials: 'omit'
+      });
+      if (rep.status === 429) return msg($('msgLogin'), 'Trop de demandes. Réessayez dans quelques minutes.');
+      msg($('msgLogin'), 'Si ce compte existe, un lien pour choisir un nouveau mot de passe vient d\'être envoyé (pensez aux spams).', true);
+    } catch { msg($('msgLogin'), 'Envoi impossible, réessayez.'); }
+  });
+
+  // Retour depuis le lien du mail : #access_token=…&refresh_token=…&type=recovery
+  function lireRetourMail() {
+    if (!location.hash || location.hash.length < 2) return null;
+    const h = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname + location.search);
+    if (h.get('error_description')) { msg($('msgLogin'), 'Lien invalide ou expiré : redemandez-en un.'); return null; }
+    if (h.get('type') === 'recovery' && h.get('access_token') && h.get('refresh_token')) {
+      return { access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: Math.floor(Date.now() / 1000) + (parseInt(h.get('expires_in'), 10) || 3600) };
+    }
+    return null;
+  }
+
+  $('btnNouveauMdp').addEventListener('click', async () => {
+    const a = $('mdp1').value, b2 = $('mdp2').value;
+    if (a.length < 10) return msg($('msgNouveauMdp'), 'Au moins 10 caractères.');
+    if (a !== b2) return msg($('msgNouveauMdp'), 'Les deux mots de passe ne correspondent pas.');
+    const b = $('btnNouveauMdp'); b.disabled = true;
+    try {
+      await api('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password: a }) });
+      $('mdp1').value = ''; $('mdp2').value = '';
+      $('vueNouveauMdp').classList.add('hidden');
+      await demarrerApp();
+    } catch (e) { msg($('msgNouveauMdp'), /weak|pwned|leaked/i.test(e.message) ? 'Mot de passe trop faible ou déjà apparu dans une fuite : choisissez-en un autre.' : e.message); }
+    finally { b.disabled = false; }
+  });
+
   function deconnecter() {
     const jeton = session && session.access_token;
     sauverSession(null); arreterScan();
@@ -298,7 +400,7 @@
 
   // ---------- chargement ----------
   async function demarrerApp() {
-    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire&order=created_at&limit=1');
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire&order=created_at&limit=1');
     if (!restos || !restos.length) {
       sauverSession(null);
       $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
@@ -323,9 +425,10 @@
   // ---------- onglets ----------
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-    ['ongletScan', 'ongletClients', 'ongletMails', 'ongletStats'].forEach(id => $(id).classList.toggle('hidden', id !== b.dataset.onglet));
+    ['ongletScan', 'ongletClients', 'ongletMails', 'ongletStats', 'ongletResto'].forEach(id => $(id).classList.toggle('hidden', id !== b.dataset.onglet));
     if (b.dataset.onglet !== 'ongletScan') arreterScan();
     if (b.dataset.onglet === 'ongletStats') chargerStats().catch(() => {});
+    if (b.dataset.onglet === 'ongletResto') remplirResto();
     if (b.dataset.onglet === 'ongletMails') { majDestinataires(); chargerCampagnes().catch(e => msg($('msgCampagne'), e.message)); }
   }));
 
@@ -624,6 +727,87 @@
     });
   }
 
+  // ---------- resto : réglages ----------
+  let logoBlob = null, logoRetire = false;
+  const BASE_SITE = location.origin + location.pathname.replace(/[^/]*$/, '');
+  function remplirResto() {
+    $('rNom').value = resto.nom; $('rC1').value = couleurSure(resto.couleur_principale, '#c0392b'); $('rC2').value = couleurSure(resto.couleur_secondaire, '#f5f0e6');
+    $('rTampons').value = String(resto.tampons_requis); $('rBonus').value = String(resto.bonus_parrainage); $('rRecompense').value = resto.recompense;
+    logoBlob = null; logoRetire = false; $('rLogo').value = '';
+    afficherLogo(resto.logo_url);
+    $('lienInscription').value = BASE_SITE + 'carte.html?r=' + encodeURIComponent(resto.slug);
+    apercuResto();
+  }
+  function afficherLogo(src) {
+    ['rLogoApercu', 'rApercuLogo'].forEach(id => { const i = $(id); if (src) { i.src = src; i.classList.remove('hidden'); } else { i.removeAttribute('src'); i.classList.add('hidden'); } });
+    $('rLogoRetirer').classList.toggle('hidden', !src);
+  }
+  function apercuResto() {
+    const c1 = couleurSure($('rC1').value, '#c0392b'), c2 = couleurSure($('rC2').value, '#f5f0e6');
+    const n = Math.max(3, Math.min(30, parseInt($('rTampons').value, 10) || 10));
+    $('rApercu').style.background = c2; $('rApercuNom').style.color = c1;
+    $('rApercuNom').textContent = $('rNom').value.trim() || 'Votre restaurant';
+    $('rApercuRegle').textContent = n + ' tampons = ' + ($('rRecompense').value.trim() || '…');
+    const t = $('rApercuTampons'); t.replaceChildren();
+    for (let i = 0; i < n; i++) { const d = document.createElement('span'); d.style.cssText = 'width:22px;height:22px;border-radius:50%;border:2px ' + (i < 3 ? 'solid' : 'dashed') + ' ' + c1 + ';background:' + (i < 3 ? c1 : 'transparent'); t.appendChild(d); }
+  }
+  ['rNom', 'rC1', 'rC2', 'rTampons', 'rRecompense'].forEach(id => $(id).addEventListener('input', apercuResto));
+  $('rLogo').addEventListener('change', async () => {
+    const f = $('rLogo').files[0]; if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return msg($('msgResto'), 'Format accepté : JPG, PNG ou WebP.');
+    try {
+      const img = await createImageBitmap(f);
+      const e = Math.min(1, 400 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * e); c.height = Math.round(img.height * e);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      logoBlob = await new Promise(r => c.toBlob(r, 'image/png'));
+      if (logoBlob.size > 1048576) { logoBlob = null; return msg($('msgResto'), 'Logo trop lourd, essayez une image plus simple.'); }
+      logoRetire = false; afficherLogo(URL.createObjectURL(logoBlob)); $('msgResto').textContent = '';
+    } catch { msg($('msgResto'), 'Impossible de lire cette image.'); }
+  });
+  $('rLogoRetirer').addEventListener('click', () => { logoBlob = null; logoRetire = true; $('rLogo').value = ''; afficherLogo(null); });
+
+  $('btnResto').addEventListener('click', async () => {
+    const nom = $('rNom').value.trim(), recompense = $('rRecompense').value.trim();
+    const tampons = parseInt($('rTampons').value, 10), bonus = parseInt($('rBonus').value, 10);
+    if (!nom || /[<>]/.test(nom)) return msg($('msgResto'), 'Nom invalide.');
+    if (!(tampons >= 3 && tampons <= 30)) return msg($('msgResto'), 'Le nombre de tampons doit être entre 3 et 30.');
+    if (!(bonus >= 0 && bonus <= 10)) return msg($('msgResto'), 'Le bonus de parrainage doit être entre 0 et 10.');
+    if (!recompense) return msg($('msgResto'), 'Indiquez la récompense.');
+    const b = $('btnResto');
+    if (tampons !== resto.tampons_requis && b.dataset.confirm !== '1') {
+      b.dataset.confirm = '1'; b.textContent = 'Confirmer : passer à ' + tampons + ' tampons pour tous les clients ?';
+      setTimeout(() => { b.dataset.confirm = ''; b.textContent = 'Enregistrer'; }, 6000);
+      return;
+    }
+    b.dataset.confirm = ''; b.textContent = 'Enregistrement…'; b.disabled = true;
+    try {
+      const valeurs = { nom, couleur_principale: couleurSure($('rC1').value, '#c0392b'), couleur_secondaire: couleurSure($('rC2').value, '#f5f0e6'), tampons_requis: tampons, bonus_parrainage: bonus, recompense };
+      if (logoBlob) {
+        const chemin = resto.id + '/' + crypto.randomUUID() + '.png';
+        const jeton = await jetonValide();
+        const rep = await fetch(SUPABASE_URL + '/storage/v1/object/logos/' + chemin, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jeton, 'Content-Type': 'image/png' }, body: logoBlob, credentials: 'omit' });
+        if (!rep.ok) throw new Error('Envoi du logo impossible.');
+        valeurs.logo_url = SUPABASE_URL + '/storage/v1/object/public/logos/' + chemin;
+      } else if (logoRetire) valeurs.logo_url = null;
+      await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
+      Object.assign(resto, valeurs);
+      logoBlob = null; logoRetire = false;
+      document.documentElement.style.setProperty('--c1', resto.couleur_principale);
+      document.documentElement.style.setProperty('--c2', resto.couleur_secondaire);
+      $('restoNom').textContent = resto.nom; $('restoRegle').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
+      afficherListe();
+      msg($('msgResto'), 'Enregistré. Les cartes de vos clients sont mises à jour.', true);
+    } catch (e) { msg($('msgResto'), e.message); }
+    finally { b.disabled = false; b.textContent = 'Enregistrer'; }
+  });
+
+  $('btnAffiche').addEventListener('click', () => { window.open(BASE_SITE + 'affiche.html?r=' + encodeURIComponent(resto.slug), '_blank', 'noopener'); });
+  $('btnCopierLien').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('lienInscription').value); msg($('msgAffiche'), 'Lien copié.', true); }
+    catch { $('lienInscription').select(); msg($('msgAffiche'), 'Sélectionnez et copiez le lien.', true); }
+  });
+
   // ---------- stats ----------
   async function chargerStats() {
     const debut = new Date(); debut.setDate(1); debut.setHours(0, 0, 0, 0);
@@ -652,7 +836,17 @@
   }
 
   // ---------- démarrage ----------
+  function ouvrirNouveauMdp(retour) {
+    arreterScan(); sauverSession(retour);
+    $('vueLogin').classList.add('hidden'); $('vueApp').classList.add('hidden');
+    $('vueNouveauMdp').classList.remove('hidden');
+  }
+  // Lien du mail cliqué alors que l'espace patron était déjà ouvert dans cet onglet
+  window.addEventListener('hashchange', () => { const r = lireRetourMail(); if (r) ouvrirNouveauMdp(r); });
+
   (async () => {
+    const retour = lireRetourMail();
+    if (retour) { ouvrirNouveauMdp(retour); return; }
     session = chargerSession();
     if (session && session.refresh_token) {
       try { await demarrerApp(); return; } catch { sauverSession(null); }
