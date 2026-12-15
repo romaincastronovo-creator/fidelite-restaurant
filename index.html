@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Code 2000 fidélité</title>
+<title>Programme de fidélité restaurant</title>
 <meta name="claude:search" content="Démo interactive d'un programme de fidélité pour une pizzeria : carte à 10 tampons avec une pizza offerte, parrainage où le client et son ami sont récompensés, mails mensuels personnalisés et tableau de bord du patron. Rouge tomate et blanc, avec une carte de fidélité sur téléphone. Ressemble à une carte à tampons numérique ou à un programme de parrainage.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
@@ -54,14 +54,14 @@ button,input,select,textarea{font:inherit;font-size:16px}
 </style>
 <header class="hero"><div class="wrap">
   <div>
-    <p class="kick">Code 2000 · programme de fidélité</p>
+    <p class="kick">Votre restaurant · programme de fidélité</p>
     <h1>10 pizzas achetées, la 11ᵉ est offerte.</h1>
     <p class="lead">Une carte de fidélité sur le téléphone du client, sans appli à télécharger. Du parrainage qui ramène de nouveaux clients, et un mail chaque mois qui fait revenir les habitués.</p>
     <nav class="pills"><a href="#carte">La carte</a><a href="#parrainage">Le parrainage</a><a href="#mail">Le mail du mois</a><a href="#patron">Vos chiffres</a></nav>
   </div>
   <div class="phone" id="carte" aria-label="Carte de fidélité du client">
     <div class="pass">
-      <div class="top"><span class="logo">CODE 2000</span><span class="who" id="who">Sarah · membre</span></div>
+      <div class="top"><span class="logo">RESTAURANT</span><span class="who" id="who">Sarah · membre</span></div>
       <div class="stamps" id="stamps"></div>
       <div class="msg" id="msg" aria-live="polite"></div>
       <div class="qr"><svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1716" d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM1 1v1h1V1zM5 1v1h1V1zM1 5v1h1V5zM4 4h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM4 6h1v1H4zM6 6h1v1H6z"/><path fill="#fff" d="M1 1h1v1H1zM5 1h1v1H5zM1 5h1v1H1z"/></svg><div><b>À scanner en caisse</b><span class="small">Ajouté dans Apple / Google Wallet</span></div></div>
@@ -144,9 +144,9 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
       <p class="small" id="aimsg">Changez la situation, le prénom ou la pizza : le mail s'adapte au client.</p>
     </div>
     <div class="mailw" id="mailw" aria-live="polite">
-      <div class="mailh">De : <b>Code 2000</b><br>Objet : <b id="subj"></b></div>
+      <div class="mailh">De : <b>Votre restaurant</b><br>Objet : <b id="subj"></b></div>
       <div class="mailb"><div class="bn" id="ban"></div><div id="body"></div><span class="cta" id="cta"></span></div>
-      <div class="unsub">Vous recevez ce mail car vous êtes membre du programme Code 2000. Se désinscrire.</div>
+      <div class="unsub">Vous recevez ce mail car vous êtes membre du programme de fidélité de votre restaurant. Se désinscrire.</div>
     </div>
   </div>
 </div></section>
@@ -172,7 +172,7 @@ footer{padding:26px 0 40px;color:var(--soft);font-size:14px}
   <p class="small">Chiffres d'exemple, pour la démo.</p>
 </div></section>
 
-<footer><div class="wrap">Démo réalisée par Romain Castronovo pour Code 2000. Prototype de présentation : aucune donnée réelle n'est enregistrée.</div></footer>
+<footer><div class="wrap">Démo réalisée par Romain Castronovo. Prototype de présentation : aucune donnée réelle n'est enregistrée.</div></footer>
 
 <script>
 {
@@ -207,20 +207,20 @@ drawRef(false);
 /* mail */
 const V={
   absent:[
-    (c,f)=>({objet:`${c}, votre ${f} vous attend 🍕`,banniere:'Ça fait un moment !',corps:`Bonjour ${c},\n\nÇa fait 3 semaines qu'on ne vous a pas vu chez Code 2000, et votre ${f} commence à nous manquer.\n\nCette semaine, du lundi au jeudi, on vous offre la boisson avec votre pizza. Il suffit de montrer votre carte en caisse.`,bouton:'Voir la carte'}),
+    (c,f)=>({objet:`${c}, votre ${f} vous attend 🍕`,banniere:'Ça fait un moment !',corps:`Bonjour ${c},\n\nÇa fait 3 semaines qu'on ne vous a pas vu chez nous, et votre ${f} commence à nous manquer.\n\nCette semaine, du lundi au jeudi, on vous offre la boisson avec votre pizza. Il suffit de montrer votre carte en caisse.`,bouton:'Voir la carte'}),
     (c,f)=>({objet:`On pense à vous, ${c}`,banniere:'Le four vous attend',corps:`Bonjour ${c},\n\nLa dernière fois, c'était une ${f}. Ça remonte déjà à quelques semaines !\n\nPour vous donner une bonne raison de passer, votre prochain passage compte double sur votre carte de fidélité, jusqu'à dimanche.`,bouton:'Je passe'}),
-    (c,f)=>({objet:`Un petit cadeau pour votre retour, ${c}`,banniere:'Bon retour parmi nous',corps:`Bonjour ${c},\n\nOn ne vous a pas vu depuis un moment chez Code 2000. On vous a gardé une surprise : le dessert est offert avec votre ${f}, valable 15 jours.\n\nOn a hâte de vous revoir !`,bouton:'Réserver'})
+    (c,f)=>({objet:`Un petit cadeau pour votre retour, ${c}`,banniere:'Bon retour parmi nous',corps:`Bonjour ${c},\n\nOn ne vous a pas vu depuis un moment chez nous. On vous a gardé une surprise : le dessert est offert avec votre ${f}, valable 15 jours.\n\nOn a hâte de vous revoir !`,bouton:'Réserver'})
   ],
   proche:[
     (c,f)=>({objet:`Plus que 2 pizzas, ${c} !`,banniere:'8/10 : vous y êtes presque',corps:`Bonjour ${c},\n\nVotre carte affiche 8 tampons. Encore 2 pizzas et la suivante est offerte, ${f} comprise bien sûr.\n\nOn vous garde une table ce week-end ?`,bouton:'Commander'}),
-    (c,f)=>({objet:`${c}, votre pizza offerte est toute proche`,banniere:'Encore 2 tampons',corps:`Bonjour ${c},\n\nPlus que 2 passages chez Code 2000 et votre prochaine ${f} est pour nous.\n\nPetit bonus : cette semaine, venez à deux et les deux pizzas comptent sur votre carte.`,bouton:'Voir ma carte'})
+    (c,f)=>({objet:`${c}, votre pizza offerte est toute proche`,banniere:'Encore 2 tampons',corps:`Bonjour ${c},\n\nPlus que 2 passages chez nous et votre prochaine ${f} est pour nous.\n\nPetit bonus : cette semaine, venez à deux et les deux pizzas comptent sur votre carte.`,bouton:'Voir ma carte'})
   ],
   anniv:[
-    (c,f)=>({objet:`Joyeux anniversaire ${c} 🎂`,banniere:'Bon anniversaire !',corps:`Bonjour ${c},\n\nToute l'équipe de Code 2000 vous souhaite un très bel anniversaire.\n\nPour fêter ça, le dessert est offert pendant tout le mois. Une ${f} et un tiramisu, ça vous dit ?`,bouton:'Réserver'}),
+    (c,f)=>({objet:`Joyeux anniversaire ${c} 🎂`,banniere:'Bon anniversaire !',corps:`Bonjour ${c},\n\nToute l'équipe vous souhaite un très bel anniversaire.\n\nPour fêter ça, le dessert est offert pendant tout le mois. Une ${f} et un tiramisu, ça vous dit ?`,bouton:'Réserver'}),
     (c,f)=>({objet:`${c}, c'est votre jour 🎉`,banniere:'On fête ça ?',corps:`Bonjour ${c},\n\nJoyeux anniversaire de la part de toute l'équipe !\n\nVotre cadeau vous attend sur votre carte : une ${f} offerte si vous venez à deux ou plus ce mois-ci. Il suffit de la montrer en caisse.`,bouton:'Je réserve'})
   ],
   nouveau:[
-    (c,f)=>({objet:`Nouvelle pizza du mois chez Code 2000`,banniere:'La pizza du mois est arrivée',corps:`Bonjour ${c},\n\nVous êtes fan de la ${f}, alors celle-ci devrait vous plaire : la pizza du mois, burrata, jambon de Parme et roquette, disponible jusqu'à la fin du mois.\n\nEt elle compte double sur votre carte de fidélité.`,bouton:'Je goûte'}),
+    (c,f)=>({objet:`Nouvelle pizza du mois chez nous`,banniere:'La pizza du mois est arrivée',corps:`Bonjour ${c},\n\nVous êtes fan de la ${f}, alors celle-ci devrait vous plaire : la pizza du mois, burrata, jambon de Parme et roquette, disponible jusqu'à la fin du mois.\n\nEt elle compte double sur votre carte de fidélité.`,bouton:'Je goûte'}),
     (c,f)=>({objet:`${c}, on a une nouveauté pour vous`,banniere:'Nouveau au menu',corps:`Bonjour ${c},\n\nUne nouvelle pizza rejoint la carte ce mois-ci : la truffe et champignons, crème et mozzarella. Si vous aimez la ${f}, c'est la prochaine à tester.\n\nGoûtez-la avant la fin du mois et gagnez un tampon bonus.`,bouton:'Découvrir'})
   ]
 };
