@@ -4,7 +4,8 @@
 //  2) anniversaires du jour (à partir de 9h, heure de Bruxelles)
 //  3) clients inactifs depuis X jours (réglable par restaurant, envois entre 10h et 19h)
 //  4) clients à X tampons de la récompense (« plus que 2 tampons », entre 10h et 19h)
-// Les mails reprennent le plat préféré du client quand il l'a indiqué.
+// Les textes viennent des modèles du patron (table modeles_mails, sinon textes d'origine) avec des variables
+// {prenom}, {plat}, {restaurant}… ; une ligne dont une variable est vide n'est pas envoyée.
 // Seuls les clients ayant accepté les mails sont concernés. Chaque mail contient un lien de désinscription.
 // Protégée par le même secret partagé (Vault) que notifier-parrain.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -34,6 +35,42 @@ const couleur = (c: unknown, d: string) => (/^#[0-9a-fA-F]{6}$/.test(String(c ??
 const s = (n: number) => (n > 1 ? "s" : "");
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+type Modele = { type: string; sujet: string; titre: string; corps: string; bouton: string; image_url: string | null };
+type Vars = Record<string, string>;
+// Remplace {variable}. Si une variable est vide, la ligne est retirée (corps) ou la variable effacée (objet, titre).
+function remplir(txt: string, v: Vars, retirerLignes: boolean) {
+  const out: string[] = [];
+  for (const l of txt.replace(/\r/g, "").split("\n")) {
+    let vide = false;
+    const r = l.replace(/\{(\w+)\}/g, (m, k) => { if (!(k in v)) return m; if (!v[k]) vide = true; return v[k]; });
+    if (vide && retirerLignes) continue;
+    out.push(retirerLignes ? r : r.replace(/ {2,}/g, " "));
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+const corpsHtml = (m: Modele, v: Vars) => esc(remplir(m.corps, v, true)).replace(/\n/g, "<br>");
+const nb = (n: number, mot: string) => (n > 0 ? `${n} ${mot}${s(n)}` : "");
+function variables(r: Resto, d: Dest): Vars {
+  const reste = Math.max(0, r.tampons_requis - d.dest_tampons);
+  return {
+    prenom: d.dest_prenom, plat: d.dest_plat ?? "", restaurant: r.nom, recompense: r.recompense,
+    tampons: String(Math.min(d.dest_tampons, r.tampons_requis)), tampons_requis: String(r.tampons_requis),
+    reste: nb(reste, "tampon"), cadeau: r.cadeau_anniversaire, offre: r.offre_retour ?? "",
+  };
+}
+
+const modeles = new Map<string, Map<string, Modele>>();
+async function modele(restoId: string, type: string): Promise<Modele> {
+  if (!modeles.has(restoId)) {
+    const { data, error } = await db.rpc("modeles_restaurant", { p_resto: restoId });
+    if (error) throw error;
+    modeles.set(restoId, new Map((data as Modele[]).map((m) => [m.type, m])));
+  }
+  const m = modeles.get(restoId)!.get(type);
+  if (!m) throw new Error("modèle introuvable : " + type);
+  return m;
+}
+
 function egal(a: string, b: string) {
   if (a.length !== b.length) return false;
   let r = 0;
@@ -41,7 +78,7 @@ function egal(a: string, b: string) {
   return r === 0;
 }
 
-function gabarit(r: Resto, d: Dest, titre: string, corpsHtml: string, imageUrl?: string | null) {
+function gabarit(r: Resto, d: Dest, titre: string, corpsHtml: string, imageUrl?: string | null, bouton = "Voir ma carte") {
   const c1 = couleur(r.couleur_principale, "#c0392b");
   const c2 = couleur(r.couleur_secondaire, "#f5f0e6");
   const lienCarte = `${SITE}/carte.html?r=${encodeURIComponent(r.slug)}#t=${encodeURIComponent(d.dest_carte_token)}`;
@@ -62,7 +99,7 @@ function gabarit(r: Resto, d: Dest, titre: string, corpsHtml: string, imageUrl?:
 ${img}
 <tr><td style="padding-top:14px;font-size:16px;line-height:1.55">${corpsHtml}</td></tr>
 <tr><td style="padding-top:16px;font-size:14px;color:#555">${etatCarte}</td></tr>
-<tr><td style="padding-top:20px"><a href="${lienCarte}" style="display:inline-block;background:${c1};color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 22px;border-radius:10px">Voir ma carte</a></td></tr>
+<tr><td style="padding-top:20px"><a href="${lienCarte}" style="display:inline-block;background:${c1};color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 22px;border-radius:10px">${esc(bouton)}</a></td></tr>
 <tr><td style="padding-top:24px;font-size:12px;color:#888;line-height:1.5">Vous recevez ce mail car vous avez accepté les offres de ${esc(r.nom)}.
 <a href="${lienDesinscription}" style="color:#888">Se désinscrire</a></td></tr>
 </table></td></tr></table></body></html>`,
@@ -111,14 +148,22 @@ Deno.serve(async (req) => {
 
   let budget = BUDGET_PAR_PASSAGE;
   const bilan = { campagnes: 0, anniversaires: 0, inactifs: 0, proches: 0, erreurs: 0 };
-  const traiter = async (dest: Dest, r: Resto, sujet: string, titre: string, corps: string, img?: string | null) => {
-    const g = gabarit(r, dest, titre, corps, img);
+  const traiter = async (dest: Dest, r: Resto, sujet: string, titre: string, corps: string, img?: string | null, bouton?: string) => {
+    const g = gabarit(r, dest, titre, corps, img, bouton);
     const statut = await envoyer(dest, sujet, g.html, g.desinscription);
     await noter(dest.envoi_id, statut);
     if (statut !== "envoyé") bilan.erreurs++;
     budget--;
     await pause(550); // Resend gratuit : 2 envois / seconde
     return statut === "envoyé";
+  };
+
+  const envoyerModele = async (type: string, d: Dest & { resto_id: string }) => {
+    const r = await resto(d.resto_id);
+    if (!r) { await noter(d.envoi_id, "erreur : restaurant introuvable"); return false; }
+    const m = await modele(r.id, type);
+    const v = variables(r, d);
+    return traiter(d, r, remplir(m.sujet, v, false), esc(remplir(m.titre, v, false)), corpsHtml(m, v), m.image_url, m.bouton);
   };
 
   try {
@@ -143,13 +188,7 @@ Deno.serve(async (req) => {
       const { data: lot, error } = await db.rpc("reserver_anniversaires", { p_limite: budget });
       if (error) throw error;
       for (const d of (lot ?? []) as (Dest & { resto_id: string })[]) {
-        const r = await resto(d.resto_id);
-        if (!r) { await noter(d.envoi_id, "erreur : restaurant introuvable"); continue; }
-        const corps = `Toute l'équipe de ${esc(r.nom)} vous souhaite un très joyeux anniversaire ! 🎉<br><br>` +
-          `Pour fêter ça, on vous offre : <strong>${esc(r.cadeau_anniversaire)}</strong>.<br>` +
-          `Présentez ce mail ou votre carte lors de votre prochaine visite (valable 30 jours).` +
-          (d.dest_plat ? `<br><br>Et pourquoi ne pas fêter ça avec votre préféré : <strong>${esc(d.dest_plat)}</strong> ?` : "");
-        if (await traiter(d, r, `Joyeux anniversaire ${d.dest_prenom} 🎂 Un cadeau vous attend`, `Joyeux anniversaire ${esc(d.dest_prenom)} ! 🎂`, corps)) bilan.anniversaires++;
+        if (await envoyerModele("anniversaire", d)) bilan.anniversaires++;
       }
     }
 
@@ -158,13 +197,7 @@ Deno.serve(async (req) => {
       const { data: lot, error } = await db.rpc("reserver_inactifs", { p_limite: budget });
       if (error) throw error;
       for (const d of (lot ?? []) as (Dest & { resto_id: string })[]) {
-        const r = await resto(d.resto_id);
-        if (!r) { await noter(d.envoi_id, "erreur : restaurant introuvable"); continue; }
-        const corps = `Ça fait un moment qu'on ne vous a pas vu chez ${esc(r.nom)}… et vous nous manquez !` +
-          (d.dest_plat ? ` Une petite envie de <strong>${esc(d.dest_plat)}</strong> ?` : "") +
-          (r.offre_retour ? `<br><br>Pour fêter votre retour, on vous offre : <strong>${esc(r.offre_retour)}</strong>. Montrez ce mail en caisse (valable 15 jours).` : "") +
-          `<br><br>Votre carte de fidélité vous attend : chaque visite vous rapproche de <strong>${esc(r.recompense)}</strong>.`;
-        if (await traiter(d, r, `${d.dest_prenom}, vous nous manquez chez ${r.nom} !`, `Vous nous manquez, ${esc(d.dest_prenom)} !`, corps)) bilan.inactifs++;
+        if (await envoyerModele("inactivite", d)) bilan.inactifs++;
       }
     }
 
@@ -173,14 +206,7 @@ Deno.serve(async (req) => {
       const { data: lot, error } = await db.rpc("reserver_proches", { p_limite: budget });
       if (error) throw error;
       for (const d of (lot ?? []) as (Dest & { resto_id: string })[]) {
-        const r = await resto(d.resto_id);
-        if (!r) { await noter(d.envoi_id, "erreur : restaurant introuvable"); continue; }
-        const reste = Math.max(1, r.tampons_requis - d.dest_tampons);
-        const corps = `Votre carte affiche <strong>${d.dest_tampons}/${r.tampons_requis}</strong>. ` +
-          `Encore ${reste} tampon${s(reste)} et <strong>${esc(r.recompense)}</strong> est pour vous !` +
-          (d.dest_plat ? `<br><br>Une petite envie de <strong>${esc(d.dest_plat)}</strong> cette semaine ?` : "") +
-          `<br><br>On vous attend chez ${esc(r.nom)}.`;
-        if (await traiter(d, r, `${d.dest_prenom}, plus que ${reste} tampon${s(reste)} avant ${r.recompense} !`, `Vous y êtes presque, ${esc(d.dest_prenom)} !`, corps)) bilan.proches++;
+        if (await envoyerModele("proche", d)) bilan.proches++;
       }
     }
   } catch (e) {

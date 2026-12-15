@@ -70,7 +70,7 @@
 
   function dessinerQR(texte) {
     const qr = qrcode(0, 'M'); qr.addData(texte); qr.make();
-    const n = qr.getModuleCount(), marge = 2, cv = $('qr'), ctx = cv.getContext('2d'), t = cv.width, cel = t / (n + marge * 2);
+    const n = qr.getModuleCount(), marge = 4, cv = $('qr'), ctx = cv.getContext('2d'), t = cv.width, cel = t / (n + marge * 2);
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, t, t); ctx.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
       if (qr.isDark(y, x)) ctx.fillRect(Math.floor((x + marge) * cel), Math.floor((y + marge) * cel), Math.ceil(cel), Math.ceil(cel));

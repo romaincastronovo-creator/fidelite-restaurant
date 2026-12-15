@@ -172,7 +172,8 @@
   const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
   // Clé publique : faite pour être visible. La sécurité est assurée côté base (RLS + fonctions).
   const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
-  const QR_PREFIXE = 'FIDELITE:';
+  // Le QR est un vrai lien : scanné par l'appareil photo du patron, il ouvre la fiche du client dans l'espace patron.
+  const LIEN_PATRON = location.origin + location.pathname.replace(/[^/]*$/, '') + 'patron.html#carte=';
 
   const $ = (id) => document.getElementById(id);
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -226,7 +227,7 @@
     qr.addData(texte);
     qr.make();
     const n = qr.getModuleCount();
-    const marge = 2;
+    const marge = 4;
     const canvas = $('qr');
     const ctx = canvas.getContext('2d');
     const taille = canvas.width;
@@ -290,7 +291,7 @@
         + (c.recompenses_obtenues > 0 ? ' · Déjà ' + c.recompenses_obtenues + ' récompense' + (c.recompenses_obtenues > 1 ? 's' : '') + ' obtenue' + (c.recompenses_obtenues > 1 ? 's' : '') : '');
     dernierCode = c.code_parrainage;
     $('cCode').textContent = c.code_parrainage;
-    dessinerQR(QR_PREFIXE + token);
+    dessinerQR(LIEN_PATRON + token);
     $('prefMails').checked = !!c.consentement_mails;
     if (c.prefere_actif) {
       $('questionPrefere2').textContent = c.question_prefere;

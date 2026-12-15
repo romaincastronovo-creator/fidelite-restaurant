@@ -78,6 +78,7 @@
   .stat b { display: block; font-size: 1.9rem; color: var(--c1); }
   .stat span { color: #666; font-size: .9rem; }
   .center { text-align: center; }
+  summary::-webkit-details-marker { display: none; }
 </style>
 </head>
 <body>
@@ -175,29 +176,8 @@
     <div id="ongletMails" class="hidden">
       <div class="card">
         <h2>Mails automatiques</h2>
-        <p class="meta" style="margin:0">Envoyés uniquement aux clients qui ont accepté les offres par email.</p>
-        <div class="pref">
-          <div><strong>« Vous nous manquez »</strong>
-            <div class="inline meta">Après <input type="number" id="joursInactivite" min="14" max="180" step="1"> jours sans visite</div></div>
-          <label class="switch"><input type="checkbox" id="actifInactivite"><span></span></label>
-        </div>
-        <div style="padding:0 0 12px;border-bottom:1px solid #eee">
-          <div class="meta" style="margin-top:4px">Offre ajoutée à ce mail <span style="color:#999">(facultatif)</span> :</div>
-          <input type="text" id="offreRetour" maxlength="120" placeholder="Ex. la boisson offerte avec votre plat">
-        </div>
-        <div class="pref">
-          <div><strong>« Plus que X tampons »</strong>
-            <div class="inline meta">Quand il manque <input type="number" id="tamponsRappel" min="1" max="5" step="1"> tampon(s) ou moins</div></div>
-          <label class="switch"><input type="checkbox" id="actifProche"><span></span></label>
-        </div>
-        <div class="pref" style="border-bottom:0">
-          <div style="flex:1"><strong>🎂 Anniversaire</strong>
-            <div class="meta" style="margin-top:6px">Cadeau offert :</div>
-            <input type="text" id="cadeauAnniv" maxlength="120" placeholder="Ex. un dessert offert"></div>
-          <label class="switch"><input type="checkbox" id="actifAnniv"><span></span></label>
-        </div>
-        <button class="full" id="btnReglages">Enregistrer les réglages</button>
-        <div class="msg" id="msgReglages"></div>
+        <p class="meta" style="margin:0 0 6px">Touchez un mail pour le régler, changer son texte et voir l'aperçu. Les mots entre accolades, comme <b>{prenom}</b>, sont remplacés pour chaque client. Une ligne dont l'information manque (par exemple pas de plat préféré) n'est pas envoyée.</p>
+        <div id="editeursMails"></div>
       </div>
 
       <div class="card">
@@ -299,7 +279,9 @@
   const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
   const CLE_SESSION = 'fidelite_patron_session';
-  const QR_RE = /^FIDELITE:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+  // QR de carte : nouveau format (lien …/patron.html#carte=TOKEN) et ancien format (FIDELITE:TOKEN)
+  const QR_RE = /(?:^FIDELITE:|\/patron\.html#carte=)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+  let carteEnAttente = null;
   const $ = (id) => document.getElementById(id);
 
   let session = null;
@@ -383,9 +365,17 @@
   });
 
   // Retour depuis le lien du mail : #access_token=…&refresh_token=…&type=recovery
+  // Carte scannée avec l'appareil photo : patron.html#carte=TOKEN
+  function lireCarteScannee() {
+    const m = /^#carte=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(location.hash);
+    if (!m) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    return m[1].toLowerCase();
+  }
   function lireRetourMail() {
     if (!location.hash || location.hash.length < 2) return null;
     const h = new URLSearchParams(location.hash.slice(1));
+    if (!h.get('type') && !h.get('error_description') && !h.get('access_token')) return null;
     history.replaceState(null, '', location.pathname + location.search);
     if (h.get('error_description')) { msg($('msgLogin'), 'Lien invalide ou expiré : redemandez-en un.'); return null; }
     if (h.get('type') === 'recovery' && h.get('access_token') && h.get('refresh_token')) {
@@ -433,6 +423,7 @@
     $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
     remplirReglages();
     await chargerClients();
+    if (carteEnAttente) { const t = carteEnAttente; carteEnAttente = null; ouvrirFiche(t); }
   }
 
   async function chargerClients() {
@@ -595,34 +586,223 @@
   }
   $('recherche').addEventListener('input', afficherListe);
 
-  // ---------- mails : réglages automatiques ----------
-  function remplirReglages() {
-    $('joursInactivite').value = String(resto.jours_inactivite);
-    $('actifInactivite').checked = !!resto.mails_inactivite_actifs;
-    $('cadeauAnniv').value = resto.cadeau_anniversaire || '';
-    $('actifAnniv').checked = !!resto.mails_anniversaire_actifs;
-    $('offreRetour').value = resto.offre_retour || '';
-    $('tamponsRappel').value = String(resto.tampons_avant_rappel);
-    $('actifProche').checked = !!resto.mails_proche_actifs;
+  // ---------- mails automatiques : réglages + textes modifiables ----------
+  const TYPES_MAILS = [
+    { type: 'inactivite', nom: '« Vous nous manquez »', quand: 'Quand un client ne vient plus.', actif: 'mails_inactivite_actifs',
+      reglages: [{ col: 'jours_inactivite', label: 'Envoyer après (jours sans visite)', typeChamp: 'number', min: 14, max: 180 },
+                 { col: 'offre_retour', label: 'Offre de retour — variable {offre} (facultatif)', typeChamp: 'text', max: 120, vide: true }],
+      vars: ['prenom', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste', 'offre'] },
+    { type: 'proche', nom: '« Plus que X tampons »', quand: 'Quand la récompense est toute proche (2 jours après sa dernière visite).', actif: 'mails_proche_actifs',
+      reglages: [{ col: 'tampons_avant_rappel', label: 'Quand il manque au plus (tampons)', typeChamp: 'number', min: 1, max: 5 }],
+      vars: ['prenom', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste'] },
+    { type: 'anniversaire', nom: '🎂 Anniversaire', quand: 'Le jour de son anniversaire, à partir de 9h.', actif: 'mails_anniversaire_actifs',
+      reglages: [{ col: 'cadeau_anniversaire', label: 'Cadeau offert — variable {cadeau}', typeChamp: 'text', max: 120 }],
+      vars: ['prenom', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste', 'cadeau'] },
+    { type: 'parrainage_inscription', nom: 'Parrainage : un ami s\'inscrit', quand: 'Au parrain, quand un ami s\'inscrit avec son code.', actif: 'mails_parrainage_actifs',
+      reglages: [], note: 'Le bonus ({bonus}) se règle dans l\'onglet Resto.',
+      vars: ['prenom', 'filleul', 'bonus', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste'] },
+    { type: 'parrainage_bonus', nom: 'Parrainage : le bonus est arrivé', quand: 'Au parrain, à la première visite de son ami.', actif: 'mails_parrainage_actifs',
+      reglages: [], note: 'Activé / coupé en même temps que le mail « un ami s\'inscrit ».',
+      vars: ['prenom', 'filleul', 'bonus', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste'] }
+  ];
+  let modelesMails = {};
+  const photosModeles = {};
+
+  function remplirModele(txt, v, retirerLignes) {
+    const out = [];
+    for (const l of String(txt || '').replace(/\r/g, '').split('\n')) {
+      let vide = false;
+      const r = l.replace(/\{(\w+)\}/g, (m, k) => { if (!(k in v)) return m; if (!v[k]) vide = true; return v[k]; });
+      if (vide && retirerLignes) continue;
+      out.push(retirerLignes ? r : r.replace(/ {2,}/g, ' '));
+    }
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
-  $('btnReglages').addEventListener('click', async () => {
-    const jours = parseInt($('joursInactivite').value, 10);
-    const cadeau = $('cadeauAnniv').value.trim();
-    if (!(jours >= 14 && jours <= 180)) return msg($('msgReglages'), 'Le délai doit être entre 14 et 180 jours.');
-    if (!cadeau) return msg($('msgReglages'), 'Indiquez le cadeau d\'anniversaire.');
-    const rappel = parseInt($('tamponsRappel').value, 10);
-    if (!(rappel >= 1 && rappel <= 5)) return msg($('msgReglages'), 'Le rappel doit être entre 1 et 5 tampons.');
-    const offre = $('offreRetour').value.trim();
-    const b = $('btnReglages'); b.disabled = true;
-    const valeurs = { jours_inactivite: jours, mails_inactivite_actifs: $('actifInactivite').checked, cadeau_anniversaire: cadeau, mails_anniversaire_actifs: $('actifAnniv').checked,
-      offre_retour: offre || null, tampons_avant_rappel: rappel, mails_proche_actifs: $('actifProche').checked };
+  function exemple(t) {
+    const req = resto.tampons_requis, tp = t.type === 'proche' ? Math.max(0, req - resto.tampons_avant_rappel) : Math.max(0, req - 4);
+    const reste = req - tp, b = resto.bonus_parrainage;
+    const plat = (resto.choix_prefere && resto.choix_prefere[0]) || '4 fromages';
+    const g = (id) => { const e = $(id); return e ? e.value.trim() : ''; };
+    return { prenom: 'Sarah', filleul: 'Léa', plat, restaurant: resto.nom, recompense: resto.recompense, tampons: String(tp), tampons_requis: String(req),
+      reste: reste > 0 ? reste + ' tampon' + (reste > 1 ? 's' : '') : '', bonus: b > 0 ? b + ' tampon' + (b > 1 ? 's' : '') + ' bonus' : '',
+      cadeau: g('reg_cadeau_anniversaire') || resto.cadeau_anniversaire, offre: g('reg_offre_retour') };
+  }
+
+  async function chargerModeles() {
+    const rows = await rpc('mes_modeles_mails', {});
+    modelesMails = {}; (rows || []).forEach(m => { modelesMails[m.type] = m; });
+  }
+
+  function el(tag, props, enfants) {
+    const e = document.createElement(tag);
+    Object.entries(props || {}).forEach(([k, v]) => { if (k === 'style') e.style.cssText = v; else if (k === 'text') e.textContent = v; else e[k] = v; });
+    (enfants || []).forEach(c => e.appendChild(c));
+    return e;
+  }
+
+  function construireEditeurs() {
+    const zone = $('editeursMails'); zone.replaceChildren();
+    TYPES_MAILS.forEach(t => {
+      const m = modelesMails[t.type]; if (!m) return;
+      const id = (x) => 'mm_' + t.type + '_' + x;
+      const det = el('details', { style: 'border:1px solid #eee;border-radius:14px;margin-top:10px;padding:0 14px' });
+      const etat = el('span', { className: 'statut ' + (resto[t.actif] ? 'envoyee' : 'annulee'), id: id('etat'), text: resto[t.actif] ? 'Activé' : 'Coupé' });
+      const sum = el('summary', { style: 'padding:14px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none' },
+        [el('div', {}, [el('strong', { text: t.nom }), el('div', { className: 'meta', text: t.quand })]), etat]);
+      det.appendChild(sum);
+      const corps = el('div', { style: 'padding-bottom:14px' });
+      // Activé / coupé
+      const sw = el('label', { className: 'switch' }, [el('input', { type: 'checkbox', id: id('actif'), checked: !!resto[t.actif] }), el('span')]);
+      corps.appendChild(el('div', { className: 'pref', style: 'border-bottom:0;padding-top:0' }, [el('strong', { text: 'Envoyer ce mail' }), sw]));
+      // Réglages propres au mail
+      t.reglages.forEach(r => {
+        corps.appendChild(el('label', { htmlFor: 'reg_' + r.col, text: r.label }));
+        const inp = el('input', { type: r.typeChamp, id: 'reg_' + r.col, value: resto[r.col] == null ? '' : String(resto[r.col]) });
+        if (r.typeChamp === 'number') { inp.min = r.min; inp.max = r.max; } else inp.maxLength = r.max;
+        inp.addEventListener('input', () => apercu(t));
+        corps.appendChild(inp);
+      });
+      if (t.note) corps.appendChild(el('p', { className: 'meta', style: 'margin:8px 0 0', text: t.note }));
+      // Textes
+      const champs = [['sujet', 'Objet du mail', 150], ['titre', 'Titre', 120], ['bouton', 'Texte du bouton', 40]];
+      champs.forEach(([c, label, max]) => {
+        corps.appendChild(el('label', { htmlFor: id(c), text: label }));
+        const i = el('input', { type: 'text', id: id(c), maxLength: max, value: m[c] });
+        i.addEventListener('input', () => apercu(t)); i.addEventListener('focus', () => { det.dataset.cible = id(c); });
+        corps.appendChild(i);
+      });
+      corps.appendChild(el('label', { htmlFor: id('corps'), text: 'Texte' }));
+      const ta = el('textarea', { id: id('corps'), maxLength: 2000, value: m.corps, style: 'min-height:170px' });
+      ta.addEventListener('input', () => apercu(t)); ta.addEventListener('focus', () => { det.dataset.cible = id('corps'); });
+      corps.appendChild(ta);
+      // Variables cliquables
+      const puces = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px' });
+      t.vars.forEach(v => {
+        const b = el('button', { type: 'button', className: 'grey', style: 'padding:6px 9px;font-size:.8rem;border-radius:99px', text: '{' + v + '}' });
+        b.addEventListener('click', () => {
+          const cible = $(det.dataset.cible || id('corps')); const pos = cible.selectionStart ?? cible.value.length;
+          cible.value = cible.value.slice(0, pos) + '{' + v + '}' + cible.value.slice(cible.selectionEnd ?? pos);
+          cible.focus(); cible.selectionStart = cible.selectionEnd = pos + v.length + 2; apercu(t);
+        });
+        puces.appendChild(b);
+      });
+      corps.appendChild(el('div', { className: 'meta', style: 'margin-top:8px', text: 'Insérer une information (là où se trouve le curseur) :' }));
+      corps.appendChild(puces);
+      // Photo
+      corps.appendChild(el('label', { text: 'Photo (facultatif)' }));
+      const img = el('img', { id: id('img'), alt: '', className: m.image_url ? '' : 'hidden', style: 'width:100%;border-radius:10px;margin-bottom:6px' });
+      if (m.image_url) img.src = m.image_url;
+      const fichier = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', id: id('fichier') });
+      const retirer = el('button', { type: 'button', className: 'grey' + (m.image_url ? '' : ' hidden'), id: id('retirer'), style: 'padding:8px 12px;font-size:.85rem;margin-top:6px', text: 'Retirer la photo' });
+      photosModeles[t.type] = { blob: null, url: m.image_url || null };
+      fichier.addEventListener('change', async () => {
+        const f = fichier.files[0]; if (!f) return;
+        try {
+          const bm = await createImageBitmap(f); const e = Math.min(1, 1200 / Math.max(bm.width, bm.height));
+          const c = document.createElement('canvas'); c.width = Math.round(bm.width * e); c.height = Math.round(bm.height * e);
+          c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+          photosModeles[t.type].blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+          img.src = URL.createObjectURL(photosModeles[t.type].blob); img.classList.remove('hidden'); retirer.classList.remove('hidden'); apercu(t);
+        } catch { msg($(id('msg')), 'Impossible de lire cette photo.'); }
+      });
+      retirer.addEventListener('click', () => { photosModeles[t.type] = { blob: null, url: null }; fichier.value = ''; img.classList.add('hidden'); retirer.classList.add('hidden'); apercu(t); });
+      corps.append(img, fichier, retirer);
+      // Aperçu
+      corps.appendChild(el('label', { text: 'Aperçu (exemple avec une cliente fictive, Sarah)' }));
+      corps.appendChild(el('div', { className: 'apercu', id: id('apercu'), style: 'margin-top:0' }));
+      // Boutons
+      const enr = el('button', { type: 'button', text: 'Enregistrer ce mail' });
+      const reset = el('button', { type: 'button', className: 'ghost', text: 'Revenir au texte d\'origine' });
+      enr.addEventListener('click', () => enregistrerModele(t, enr));
+      reset.addEventListener('click', () => reinitialiserModele(t, reset));
+      corps.appendChild(el('div', { className: 'actions', style: 'margin-top:14px' }, [enr, reset]));
+      corps.appendChild(el('div', { className: 'msg', id: id('msg') }));
+      if (m.personnalise) corps.appendChild(el('p', { className: 'meta', style: 'margin:4px 0 0', text: 'Texte personnalisé.' }));
+      det.appendChild(corps); zone.appendChild(det);
+      det.addEventListener('toggle', () => { if (det.open) apercu(t); });
+    });
+  }
+
+  function apercu(t) {
+    const id = (x) => 'mm_' + t.type + '_' + x;
+    const v = exemple(t);
+    const a = $(id('apercu')); if (!a) return; a.replaceChildren();
+    const sujet = remplirModele($(id('sujet')).value, v, false);
+    a.appendChild(el('div', { className: 'meta', style: 'margin-bottom:8px', text: 'Objet : ' + sujet }));
+    const boite = el('div', { className: 'boite' });
+    boite.appendChild(el('div', { style: 'color:var(--c1);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:1px', text: resto.nom }));
+    boite.appendChild(el('div', { style: 'font-size:1.25rem;font-weight:700;margin-top:8px', text: remplirModele($(id('titre')).value, v, false) }));
+    const ph = photosModeles[t.type];
+    if (ph && (ph.blob || ph.url)) boite.appendChild(el('img', { src: $(id('img')).src, alt: '' }));
+    boite.appendChild(el('div', { style: 'margin-top:10px;line-height:1.5;white-space:pre-wrap', text: remplirModele($(id('corps')).value, v, true) }));
+    const reste = resto.tampons_requis - Number(v.tampons);
+    boite.appendChild(el('div', { style: 'margin-top:12px;color:#555;font-size:.9rem', text: reste > 0 ? 'Votre carte : ' + v.tampons + '/' + resto.tampons_requis + ' — plus que ' + v.reste + ' avant ' + resto.recompense + '.' : '🎉 Votre carte est pleine !' }));
+    boite.appendChild(el('div', { style: 'display:inline-block;margin-top:12px;background:var(--c1);color:#fff;font-weight:700;padding:10px 16px;border-radius:8px', text: $(id('bouton')).value || 'Voir ma carte' }));
+    a.appendChild(boite);
+  }
+
+  async function enregistrerModele(t, bouton) {
+    const id = (x) => 'mm_' + t.type + '_' + x;
+    const m = $(id('msg'));
+    // Réglages du mail
+    const valeurs = { [t.actif]: $(id('actif')).checked };
+    for (const r of t.reglages) {
+      const brut = $('reg_' + r.col).value.trim();
+      if (r.typeChamp === 'number') {
+        const n = parseInt(brut, 10);
+        if (!(n >= r.min && n <= r.max)) return msg(m, r.label + ' : entre ' + r.min + ' et ' + r.max + '.');
+        valeurs[r.col] = n;
+      } else {
+        if (!brut && !r.vide) return msg(m, r.label + ' : obligatoire.');
+        valeurs[r.col] = brut || null;
+      }
+    }
+    const sujet = $(id('sujet')).value.trim(), titre = $(id('titre')).value.trim(), corps = $(id('corps')).value.trim(), btn = $(id('bouton')).value.trim();
+    if (sujet.length < 3) return msg(m, 'L\'objet doit faire au moins 3 caractères.');
+    if (!titre) return msg(m, 'Le titre est obligatoire.');
+    if (corps.length < 5) return msg(m, 'Le texte est trop court.');
+    if (btn.length < 2) return msg(m, 'Le texte du bouton est obligatoire.');
+    bouton.disabled = true;
     try {
+      const ph = photosModeles[t.type];
+      if (ph.blob) {
+        const chemin = resto.id + '/' + crypto.randomUUID() + '.jpg';
+        const jeton = await jetonValide();
+        const rep = await fetch(SUPABASE_URL + '/storage/v1/object/campagnes/' + chemin, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jeton, 'Content-Type': 'image/jpeg' }, body: ph.blob, credentials: 'omit' });
+        if (!rep.ok) throw new Error('Envoi de la photo impossible.');
+        ph.url = SUPABASE_URL + '/storage/v1/object/public/campagnes/' + chemin; ph.blob = null;
+      }
       await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
       Object.assign(resto, valeurs);
-      msg($('msgReglages'), 'Réglages enregistrés.', true);
-    } catch (e) { msg($('msgReglages'), e.message); }
-    finally { b.disabled = false; }
-  });
+      await rpc('enregistrer_modele_mail', { p_type: t.type, p_sujet: sujet, p_titre: titre, p_corps: corps, p_bouton: btn, p_image_url: ph.url });
+      await chargerModeles();
+      // Le parrainage partage le même interrupteur : on synchronise l'autre mail
+      TYPES_MAILS.filter(x => x.actif === t.actif).forEach(x => {
+        const c = $('mm_' + x.type + '_actif'); if (c) c.checked = resto[t.actif];
+        const e = $('mm_' + x.type + '_etat'); if (e) { e.textContent = resto[t.actif] ? 'Activé' : 'Coupé'; e.className = 'statut ' + (resto[t.actif] ? 'envoyee' : 'annulee'); }
+      });
+      msg(m, 'Enregistré.', true);
+    } catch (e) { msg(m, e.message); }
+    finally { bouton.disabled = false; }
+  }
+
+  async function reinitialiserModele(t, bouton) {
+    if (bouton.dataset.confirm !== '1') { bouton.dataset.confirm = '1'; bouton.textContent = 'Confirmer : effacer mes modifications ?'; setTimeout(() => { bouton.dataset.confirm = ''; bouton.textContent = 'Revenir au texte d\'origine'; }, 5000); return; }
+    bouton.disabled = true;
+    try {
+      await rpc('reinitialiser_modele_mail', { p_type: t.type });
+      await chargerModeles();
+      const ouvert = t.type;
+      construireEditeurs();
+      const det = $('mm_' + ouvert + '_sujet').closest('details'); det.open = true; apercu(t);
+      msg($('mm_' + ouvert + '_msg'), 'Texte d\'origine rétabli.', true);
+    } catch (e) { msg($('mm_' + t.type + '_msg'), e.message); bouton.disabled = false; }
+  }
+
+  async function remplirReglages() {
+    try { await chargerModeles(); construireEditeurs(); }
+    catch (e) { $('editeursMails').textContent = 'Impossible de charger les mails : ' + e.message; }
+  }
 
   // ---------- mails : campagnes ----------
   let photoBlob = null;
@@ -884,9 +1064,14 @@
     $('vueNouveauMdp').classList.remove('hidden');
   }
   // Lien du mail cliqué alors que l'espace patron était déjà ouvert dans cet onglet
-  window.addEventListener('hashchange', () => { const r = lireRetourMail(); if (r) ouvrirNouveauMdp(r); });
+  window.addEventListener('hashchange', () => {
+    const t = lireCarteScannee();
+    if (t) { if (resto) ouvrirFiche(t); else carteEnAttente = t; return; }
+    const r = lireRetourMail(); if (r) ouvrirNouveauMdp(r);
+  });
 
   (async () => {
+    carteEnAttente = lireCarteScannee();
     const retour = lireRetourMail();
     if (retour) { ouvrirNouveauMdp(retour); return; }
     session = chargerSession();
