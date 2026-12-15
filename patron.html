@@ -204,9 +204,10 @@
       </div>
 
       <div class="card">
-        <h2>Mes campagnes</h2>
+        <h2>Historique des plats à la une</h2>
+        <p class="meta" style="margin:0">Les mails « plat à la une » programmés ou envoyés. Un envoi pas encore parti peut être annulé.</p>
         <ul class="list" id="listeCampagnes"></ul>
-        <p class="meta center hidden" id="aucuneCampagne">Aucune campagne pour l'instant.</p>
+        <p class="meta center hidden" id="aucuneCampagne">Aucun plat mis à la une pour l'instant.</p>
       </div>
     </div>
 
@@ -222,6 +223,10 @@
           <input type="file" id="rLogo" accept="image/jpeg,image/png,image/webp" style="flex:1">
         </div>
         <button class="grey hidden" id="rLogoRetirer" style="margin-top:8px;padding:8px 12px;font-size:.85rem">Retirer le logo</button>
+        <label>Photo de fond de la page client <span style="font-weight:400;color:#888">(facultatif — sinon la couleur de fond)</span></label>
+        <img id="rFondApercu" class="hidden" alt="" style="width:100%;height:140px;object-fit:cover;border-radius:12px;margin-bottom:6px">
+        <input type="file" id="rFond" accept="image/jpeg,image/png,image/webp">
+        <button class="grey hidden" id="rFondRetirer" style="margin-top:8px;padding:8px 12px;font-size:.85rem">Retirer la photo de fond</button>
         <div class="grid" style="margin-top:4px">
           <div><label for="rC1">Couleur principale</label><input type="color" id="rC1" style="width:100%;height:46px;border:0;background:none"></div>
           <div><label for="rC2">Couleur de fond</label><input type="color" id="rC2" style="width:100%;height:46px;border:0;background:none"></div>
@@ -408,7 +413,7 @@
 
   // ---------- chargement ----------
   async function demarrerApp() {
-    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour&order=created_at&limit=1');
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour&order=created_at&limit=1');
     if (!restos || !restos.length) {
       sauverSession(null);
       $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
@@ -954,7 +959,7 @@
   }
 
   // ---------- resto : réglages ----------
-  let logoBlob = null, logoRetire = false;
+  let logoBlob = null, logoRetire = false, fondBlob = null, fondRetire = false;
   const BASE_SITE = location.origin + location.pathname.replace(/[^/]*$/, '');
   function remplirResto() {
     $('rNom').value = resto.nom; $('rC1').value = couleurSure(resto.couleur_principale, '#c0392b'); $('rC2').value = couleurSure(resto.couleur_secondaire, '#f5f0e6');
@@ -963,6 +968,7 @@
     $('rTampons').value = String(resto.tampons_requis); $('rBonus').value = String(resto.bonus_parrainage); $('rRecompense').value = resto.recompense;
     logoBlob = null; logoRetire = false; $('rLogo').value = '';
     afficherLogo(resto.logo_url);
+    fondBlob = null; fondRetire = false; $('rFond').value = ''; afficherFond(resto.fond_url);
     $('lienInscription').value = BASE_SITE + 'carte.html?r=' + encodeURIComponent(resto.slug);
     apercuResto();
   }
@@ -970,10 +976,32 @@
     ['rLogoApercu', 'rApercuLogo'].forEach(id => { const i = $(id); if (src) { i.src = src; i.classList.remove('hidden'); } else { i.removeAttribute('src'); i.classList.add('hidden'); } });
     $('rLogoRetirer').classList.toggle('hidden', !src);
   }
+  function afficherFond(src) {
+    const i = $('rFondApercu'), a = $('rApercu');
+    if (src) { i.src = src; i.classList.remove('hidden'); a.style.backgroundImage = 'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.55)), url("' + String(src).replace(/["\\]/g, '') + '")'; a.style.backgroundSize = 'cover'; a.style.backgroundPosition = 'center'; }
+    else { i.removeAttribute('src'); i.classList.add('hidden'); a.style.backgroundImage = ''; }
+    $('rFondRetirer').classList.toggle('hidden', !src);
+    $('rApercuNom').style.cssText += src ? ';background:rgba(255,255,255,.93);border-radius:10px;padding:6px' : ';background:none;padding:0';
+  }
+  $('rFond').addEventListener('change', async () => {
+    const f = $('rFond').files[0]; if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return msg($('msgResto'), 'Format accepté : JPG, PNG ou WebP.');
+    try {
+      const img = await createImageBitmap(f);
+      const e = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * e); c.height = Math.round(img.height * e);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      fondBlob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+      if (fondBlob.size > 2097152) { fondBlob = null; return msg($('msgResto'), 'Photo trop lourde.'); }
+      fondRetire = false; afficherFond(URL.createObjectURL(fondBlob)); $('msgResto').textContent = '';
+    } catch { msg($('msgResto'), 'Impossible de lire cette photo.'); }
+  });
+  $('rFondRetirer').addEventListener('click', () => { fondBlob = null; fondRetire = true; $('rFond').value = ''; afficherFond(null); });
+
   function apercuResto() {
     const c1 = couleurSure($('rC1').value, '#c0392b'), c2 = couleurSure($('rC2').value, '#f5f0e6');
     const n = Math.max(3, Math.min(30, parseInt($('rTampons').value, 10) || 10));
-    $('rApercu').style.background = c2; $('rApercuNom').style.color = c1;
+    $('rApercu').style.backgroundColor = c2; $('rApercuNom').style.color = c1;
     $('rApercuNom').textContent = $('rNom').value.trim() || 'Votre restaurant';
     $('rApercuRegle').textContent = n + ' tampons = ' + ($('rRecompense').value.trim() || '…');
     const t = $('rApercuTampons'); t.replaceChildren();
@@ -1024,9 +1052,16 @@
         if (!rep.ok) throw new Error('Envoi du logo impossible.');
         valeurs.logo_url = SUPABASE_URL + '/storage/v1/object/public/logos/' + chemin;
       } else if (logoRetire) valeurs.logo_url = null;
+      if (fondBlob) {
+        const chemin = resto.id + '/' + crypto.randomUUID() + '.jpg';
+        const jeton = await jetonValide();
+        const rep = await fetch(SUPABASE_URL + '/storage/v1/object/fonds/' + chemin, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jeton, 'Content-Type': 'image/jpeg' }, body: fondBlob, credentials: 'omit' });
+        if (!rep.ok) throw new Error('Envoi de la photo de fond impossible.');
+        valeurs.fond_url = SUPABASE_URL + '/storage/v1/object/public/fonds/' + chemin;
+      } else if (fondRetire) valeurs.fond_url = null;
       await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
       Object.assign(resto, valeurs);
-      logoBlob = null; logoRetire = false;
+      logoBlob = null; logoRetire = false; fondBlob = null; fondRetire = false;
       document.documentElement.style.setProperty('--c1', resto.couleur_principale);
       document.documentElement.style.setProperty('--c2', resto.couleur_secondaire);
       $('restoNom').textContent = resto.nom; $('restoRegle').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;

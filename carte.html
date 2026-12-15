@@ -47,6 +47,10 @@
   .foot { text-align: center; font-size: .8rem; color: #888; margin-top: 24px; }
   .foot a { color: #888; }
   .loader { text-align: center; color: #777; padding: 40px 0; }
+  .fond { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; }
+  .fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.55)); }
+  body.avec-fond header { background: rgba(255,255,255,.93); border-radius: 20px; padding: 18px 16px; box-shadow: 0 4px 20px rgba(0,0,0,.15); }
+  body.avec-fond .foot, body.avec-fond .foot a, body.avec-fond .loader { color: #fff; }
   .anniv { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
   select { width: 100%; padding: 13px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; color: #1d1d1d; -webkit-appearance: none; appearance: none; }
   .pref { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
@@ -59,6 +63,7 @@
 </style>
 </head>
 <body>
+<div class="fond hidden" id="fond" aria-hidden="true"></div>
 <main>
   <header>
     <img id="logo" class="hidden" alt="">
@@ -252,6 +257,10 @@
       $('restoNom').textContent = resto.nom;
       $('restoInfo').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
       document.title = resto.nom + ' — Ma carte de fidélité';
+      if (resto.fond_url && resto.fond_url.startsWith('https://xyxxgzwxezztoigfiuui.supabase.co/storage/v1/object/public/fonds/')) {
+        $('fond').style.backgroundImage = 'url("' + resto.fond_url.replace(/["\\]/g, '') + '")';
+        $('fond').classList.remove('hidden'); document.body.classList.add('avec-fond');
+      }
       if (resto.logo_url && /^https:\/\//.test(resto.logo_url)) { $('logo').src = resto.logo_url; $('logo').alt = resto.nom; $('logo').classList.remove('hidden'); }
       if (resto.prefere_actif) {
         $('questionPrefere').textContent = resto.question_prefere;
