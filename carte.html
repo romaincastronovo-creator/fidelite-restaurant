@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#c0392b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ma carte de fidélité</title>
+<style>
+  :root { --c1: #c0392b; --c2: #f5f0e6; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--c2); color: #1d1d1d; min-height: 100vh; }
+  main { max-width: 440px; margin: 0 auto; padding: 24px 16px calc(40px + env(safe-area-inset-bottom)); }
+  header { text-align: center; margin-bottom: 20px; }
+  header img { max-width: 96px; max-height: 96px; border-radius: 16px; margin-bottom: 10px; }
+  h1 { margin: 0; font-size: 1.7rem; color: var(--c1); }
+  .sub { margin: 6px 0 0; color: #555; }
+  .card { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,.08); margin-bottom: 16px; }
+  h2 { margin: 0 0 6px; font-size: 1.2rem; }
+  label { display: block; font-size: .9rem; margin: 14px 0 5px; font-weight: 500; }
+  input[type=text], input[type=email], input[type=tel] { width: 100%; padding: 13px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; }
+  input:focus { outline: 2px solid var(--c1); border-color: transparent; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: .9rem; }
+  .check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--c1); }
+  button { width: 100%; margin-top: 18px; padding: 15px; border: 0; border-radius: 12px; background: var(--c1); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--c1); border: 1.5px solid var(--c1); margin-top: 10px; }
+  button:disabled { opacity: .6; }
+  .msg { margin-top: 12px; font-size: .95rem; min-height: 1.2em; }
+  .err { color: #b00020; }
+  .ok { color: #1b7f3a; }
+  .hidden { display: none !important; }
+  .hello { display: flex; justify-content: space-between; align-items: baseline; }
+  .count { font-size: .95rem; color: #555; }
+  .stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 18px 0 8px; }
+  .stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--c1); opacity: .45; display: flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--c1); }
+  .stamp.on { background: var(--c1); border-style: solid; opacity: 1; color: #fff; }
+  .stamp.on::after { content: "✓"; font-size: 1.1rem; }
+  .reward { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--c2); text-align: center; font-weight: 600; }
+  .qrwrap { text-align: center; }
+  .qrwrap canvas { width: 220px; height: 220px; image-rendering: pixelated; border-radius: 12px; }
+  .hint { font-size: .85rem; color: #666; text-align: center; margin: 8px 0 0; }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size: 1.4rem; letter-spacing: 3px; background: var(--c2); padding: 8px 14px; border-radius: 10px; display: inline-block; margin: 8px 0; }
+  .center { text-align: center; }
+  .foot { text-align: center; font-size: .8rem; color: #888; margin-top: 24px; }
+  .foot a { color: #888; }
+  .loader { text-align: center; color: #777; padding: 40px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img id="logo" class="hidden" alt="">
+    <h1 id="restoNom">Chargement…</h1>
+    <p class="sub" id="restoInfo"></p>
+  </header>
+
+  <!-- INSCRIPTION -->
+  <section class="card hidden" id="blocInscription">
+    <h2>Rejoindre le programme</h2>
+    <p class="sub" style="margin:0">Gratuit, en 20 secondes. Votre carte reste sur votre téléphone.</p>
+    <label for="prenom">Prénom</label>
+    <input id="prenom" type="text" maxlength="50" autocomplete="given-name" enterkeyhint="next">
+    <label for="email">Email</label>
+    <input id="email" type="email" maxlength="254" autocomplete="email" inputmode="email" enterkeyhint="next">
+    <label for="tel">Téléphone <span style="font-weight:400;color:#888">(facultatif)</span></label>
+    <input id="tel" type="tel" maxlength="30" autocomplete="tel">
+    <label for="parrain">Code de parrainage <span style="font-weight:400;color:#888">(facultatif)</span></label>
+    <input id="parrain" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px">
+    <div class="check">
+      <input id="consent" type="checkbox">
+      <label for="consent" style="margin:0;font-weight:400">J'accepte de recevoir les offres du restaurant par email (désinscription possible à tout moment).</label>
+    </div>
+    <button id="btnInscrire">Créer ma carte</button>
+    <div class="msg" id="msgInscription"></div>
+  </section>
+
+  <!-- CARTE -->
+  <div id="blocCarte" class="hidden">
+    <section class="card">
+      <div class="hello">
+        <h2>Bonjour <span id="cPrenom"></span> 👋</h2>
+        <span class="count" id="cCompteur"></span>
+      </div>
+      <div class="stamps" id="stamps"></div>
+      <div class="reward" id="cReward"></div>
+    </section>
+
+    <section class="card qrwrap">
+      <h2>Ma carte</h2>
+      <canvas id="qr" width="220" height="220" aria-label="QR code de ma carte"></canvas>
+      <p class="hint">Montrez ce code à la caisse pour recevoir votre tampon.</p>
+      <button class="ghost" id="btnRafraichir">Rafraîchir</button>
+    </section>
+
+    <section class="card center">
+      <h2>Parrainez un ami</h2>
+      <p class="sub" style="margin:0" id="parrainTexte"></p>
+      <div class="code" id="cCode"></div>
+      <button id="btnPartager">Partager mon code</button>
+      <div class="msg" id="msgPartage"></div>
+    </section>
+
+    <section class="card center">
+      <h2>Ne perdez pas votre carte</h2>
+      <p class="sub" style="margin:0">Gardez ce lien privé : il permet de retrouver votre carte sur un autre téléphone. Astuce : ajoutez cette page à votre écran d'accueil.</p>
+      <button class="ghost" id="btnLien">Copier le lien de ma carte</button>
+      <div class="msg" id="msgLien"></div>
+    </section>
+  </div>
+
+  <div class="loader" id="loader">Chargement…</div>
+
+  <p class="foot"><a href="#" id="btnOublier" class="hidden">Ce n'est pas ma carte — se déconnecter</a></p>
+</main>
+
+<script src="js/qrcode.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  // Clé publique : faite pour être visible. La sécurité est assurée côté base (RLS + fonctions).
+  const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+  const QR_PREFIXE = 'FIDELITE:';
+
+  const $ = (id) => document.getElementById(id);
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const params = new URLSearchParams(location.search);
+  const slugBrut = (params.get('r') || 'demo').toLowerCase();
+  const slug = /^[a-z0-9-]{3,40}$/.test(slugBrut) ? slugBrut : 'demo';
+  const codeParrainUrl = (params.get('p') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const cleStockage = 'fidelite_carte_' + slug;
+  let resto = null;
+  let token = null;
+  let dernierCode = '';
+  let minuterie = null;
+
+  // ---------- stockage ----------
+  function lireToken() { try { const t = localStorage.getItem(cleStockage); return t && UUID_RE.test(t) ? t : null; } catch { return null; } }
+  function ecrireToken(t) { try { localStorage.setItem(cleStockage, t); } catch {} }
+  function effacerToken() { try { localStorage.removeItem(cleStockage); } catch {} }
+
+  // Lien de récupération : le token est dans le # (jamais envoyé à un serveur), puis retiré de la barre d'adresse.
+  function tokenDepuisHash() {
+    const m = /(?:^|[#&])t=([0-9a-f-]{36})/i.exec(location.hash);
+    if (m && UUID_RE.test(m[1])) {
+      history.replaceState(null, '', location.pathname + location.search);
+      return m[1].toLowerCase();
+    }
+    return null;
+  }
+
+  // ---------- API ----------
+  async function rpc(fonction, corps) {
+    const rep = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fonction, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+      body: JSON.stringify(corps),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store'
+    });
+    const data = await rep.json().catch(() => null);
+    if (!rep.ok) throw new Error((data && data.message) || 'Erreur de connexion, réessayez.');
+    return data;
+  }
+
+  // ---------- affichage ----------
+  function message(el, texte, ok) { el.textContent = texte; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  function couleurSure(c, d) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : d; }
+  function montrer(id) { ['blocInscription', 'blocCarte', 'loader'].forEach(x => $(x).classList.toggle('hidden', x !== id)); $('btnOublier').classList.toggle('hidden', id !== 'blocCarte'); }
+
+  function dessinerQR(texte) {
+    const qr = qrcode(0, 'M');
+    qr.addData(texte);
+    qr.make();
+    const n = qr.getModuleCount();
+    const marge = 2;
+    const canvas = $('qr');
+    const ctx = canvas.getContext('2d');
+    const taille = canvas.width;
+    const cellule = taille / (n + marge * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, taille, taille);
+    ctx.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (qr.isDark(y, x)) ctx.fillRect(Math.floor((x + marge) * cellule), Math.floor((y + marge) * cellule), Math.ceil(cellule), Math.ceil(cellule));
+    }
+  }
+
+  async function chargerRestaurant() {
+    try {
+      const rows = await rpc('restaurant_public', { p_slug: slug });
+      if (!rows || !rows.length) { $('restoNom').textContent = 'Restaurant introuvable'; $('loader').classList.add('hidden'); return false; }
+      resto = rows[0];
+      const c1 = couleurSure(resto.couleur_principale, '#c0392b');
+      document.documentElement.style.setProperty('--c1', c1);
+      document.documentElement.style.setProperty('--c2', couleurSure(resto.couleur_secondaire, '#f5f0e6'));
+      document.querySelector('meta[name=theme-color]').setAttribute('content', c1);
+      $('restoNom').textContent = resto.nom;
+      $('restoInfo').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
+      document.title = resto.nom + ' — Ma carte de fidélité';
+      if (resto.logo_url && /^https:\/\//.test(resto.logo_url)) { $('logo').src = resto.logo_url; $('logo').alt = resto.nom; $('logo').classList.remove('hidden'); }
+      $('parrainTexte').textContent = resto.bonus_parrainage > 0
+        ? 'Quand votre ami vient pour la première fois, vous gagnez ' + resto.bonus_parrainage + ' tampon' + (resto.bonus_parrainage > 1 ? 's' : '') + ' bonus.'
+        : 'Faites découvrir le restaurant à vos amis.';
+      return true;
+    } catch (e) {
+      $('restoNom').textContent = 'Impossible de charger le restaurant';
+      $('restoInfo').textContent = e.message;
+      $('loader').classList.add('hidden');
+      return false;
+    }
+  }
+
+  async function afficherCarte() {
+    const rows = await rpc('carte_client', { p_token: token });
+    if (!rows || !rows.length) { effacerToken(); token = null; return false; }
+    const c = rows[0];
+    $('cPrenom').textContent = c.prenom;
+    $('cCompteur').textContent = Math.min(c.tampons, c.tampons_requis) + ' / ' + c.tampons_requis;
+    const grille = $('stamps');
+    grille.replaceChildren();
+    for (let i = 0; i < c.tampons_requis; i++) {
+      const d = document.createElement('div');
+      d.className = 'stamp' + (i < c.tampons ? ' on' : '');
+      if (i >= c.tampons) d.textContent = String(i + 1);
+      grille.appendChild(d);
+    }
+    const reste = c.tampons_requis - c.tampons;
+    $('cReward').textContent = reste <= 0
+      ? '🎉 ' + c.recompense + ' vous attend ! Montrez votre carte à la caisse.'
+      : 'Encore ' + reste + ' tampon' + (reste > 1 ? 's' : '') + ' avant : ' + c.recompense
+        + (c.recompenses_obtenues > 0 ? ' · Déjà ' + c.recompenses_obtenues + ' récompense' + (c.recompenses_obtenues > 1 ? 's' : '') + ' obtenue' + (c.recompenses_obtenues > 1 ? 's' : '') : '');
+    dernierCode = c.code_parrainage;
+    $('cCode').textContent = c.code_parrainage;
+    dessinerQR(QR_PREFIXE + token);
+    montrer('blocCarte');
+    return true;
+  }
+
+  function demarrerRafraichissement() {
+    clearInterval(minuterie);
+    minuterie = setInterval(() => { if (token && document.visibilityState === 'visible') afficherCarte().catch(() => {}); }, 15000);
+  }
+
+  // ---------- actions ----------
+  $('btnInscrire').addEventListener('click', async () => {
+    const msg = $('msgInscription');
+    const prenom = $('prenom').value.trim();
+    const email = $('email').value.trim();
+    if (!prenom) return message(msg, 'Indiquez votre prénom.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return message(msg, 'Adresse email invalide.');
+    const btn = $('btnInscrire');
+    btn.disabled = true; btn.textContent = 'Création…';
+    try {
+      const rows = await rpc('inscrire_client', {
+        p_slug: slug, p_prenom: prenom, p_email: email,
+        p_telephone: $('tel').value.trim() || null,
+        p_code_parrain: $('parrain').value.trim() || null,
+        p_consentement: $('consent').checked
+      });
+      const r = rows && rows[0];
+      if (r && r.deja_inscrit) {
+        message(msg, 'Cet email a déjà une carte ici. Utilisez le lien de votre carte, ou demandez au restaurant.');
+      } else if (r && r.token) {
+        token = r.token; ecrireToken(token);
+        await afficherCarte(); demarrerRafraichissement();
+      } else {
+        message(msg, 'Une erreur est survenue, réessayez.');
+      }
+    } catch (e) {
+      message(msg, e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Créer ma carte';
+    }
+  });
+
+  $('btnRafraichir').addEventListener('click', () => { if (token) afficherCarte().catch(() => {}); });
+
+  $('btnPartager').addEventListener('click', async () => {
+    const lien = location.origin + location.pathname + '?r=' + encodeURIComponent(slug) + '&p=' + encodeURIComponent(dernierCode);
+    const texte = 'Rejoins le programme de fidélité de ' + (resto ? resto.nom : 'mon restaurant') + ' avec mon code ' + dernierCode + ' :';
+    try {
+      if (navigator.share) { await navigator.share({ title: resto ? resto.nom : 'Fidélité', text: texte, url: lien }); return; }
+      await navigator.clipboard.writeText(texte + ' ' + lien);
+      message($('msgPartage'), 'Lien copié ! Collez-le dans un message.', true);
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      message($('msgPartage'), 'Votre code : ' + dernierCode, true);
+    }
+  });
+
+  $('btnLien').addEventListener('click', async () => {
+    const lien = location.origin + location.pathname + '?r=' + encodeURIComponent(slug) + '#t=' + token;
+    try { await navigator.clipboard.writeText(lien); message($('msgLien'), 'Lien copié. Gardez-le pour vous (notes, mail à vous-même).', true); }
+    catch { message($('msgLien'), lien, true); }
+  });
+
+  $('btnOublier').addEventListener('click', (ev) => {
+    ev.preventDefault();
+    if (!confirmerOubli()) return;
+    effacerToken(); token = null; clearInterval(minuterie);
+    montrer('blocInscription');
+  });
+  function confirmerOubli() {
+    const b = $('btnOublier');
+    if (b.dataset.confirm === '1') return true;
+    b.dataset.confirm = '1'; b.textContent = 'Toucher encore pour confirmer (gardez votre lien pour revenir)';
+    setTimeout(() => { b.dataset.confirm = ''; b.textContent = "Ce n'est pas ma carte — se déconnecter"; }, 4000);
+    return false;
+  }
+
+  document.addEventListener('visibilitychange', () => { if (token && document.visibilityState === 'visible') afficherCarte().catch(() => {}); });
+
+  // ---------- démarrage ----------
+  (async () => {
+    const tHash = tokenDepuisHash();
+    if (!(await chargerRestaurant())) return;
+    if (codeParrainUrl) $('parrain').value = codeParrainUrl;
+    token = tHash || lireToken();
+    if (token) {
+      try {
+        if (await afficherCarte()) { ecrireToken(token); demarrerRafraichissement(); return; }
+      } catch {}
+    }
+    montrer('blocInscription');
+  })();
+})();
+</script>
+</body>
+</html>
