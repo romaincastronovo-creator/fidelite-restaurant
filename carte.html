@@ -47,6 +47,7 @@
   .foot { text-align: center; font-size: .8rem; color: #888; margin-top: 24px; }
   .foot a { color: #888; }
   .loader { text-align: center; color: #777; padding: 40px 0; }
+  .banniere { margin: -20px -20px 16px; height: 150px; border-radius: 20px 20px 0 0; background-size: cover; background-position: center; }
   .fond { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; }
   .fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.55)); }
   body.avec-fond header { background: rgba(255,255,255,.93); border-radius: 20px; padding: 18px 16px; box-shadow: 0 4px 20px rgba(0,0,0,.15); }
@@ -73,6 +74,7 @@
 
   <!-- INSCRIPTION -->
   <section class="card hidden" id="blocInscription">
+    <div class="banniere hidden" aria-hidden="true"></div>
     <h2>Rejoindre le programme</h2>
     <p class="sub" style="margin:0">Gratuit, en 20 secondes. Votre carte reste sur votre téléphone.</p>
     <label for="prenom">Prénom</label>
@@ -110,6 +112,7 @@
   <!-- CARTE -->
   <div id="blocCarte" class="hidden">
     <section class="card">
+      <div class="banniere hidden" aria-hidden="true"></div>
       <div class="hello">
         <h2>Bonjour <span id="cPrenom"></span> 👋</h2>
         <span class="count" id="cCompteur"></span>
@@ -260,6 +263,7 @@
       if (resto.fond_url && resto.fond_url.startsWith('https://xyxxgzwxezztoigfiuui.supabase.co/storage/v1/object/public/fonds/')) {
         $('fond').style.backgroundImage = 'url("' + resto.fond_url.replace(/["\\]/g, '') + '")';
         $('fond').classList.remove('hidden'); document.body.classList.add('avec-fond');
+        document.querySelectorAll('.banniere').forEach(b => { b.style.backgroundImage = $('fond').style.backgroundImage; b.classList.remove('hidden'); });
       }
       if (resto.logo_url && /^https:\/\//.test(resto.logo_url)) { $('logo').src = resto.logo_url; $('logo').alt = resto.nom; $('logo').classList.remove('hidden'); }
       if (resto.prefere_actif) {
