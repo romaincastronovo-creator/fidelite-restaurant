@@ -98,6 +98,7 @@
       <input id="consent" type="checkbox">
       <label for="consent" style="margin:0;font-weight:400">J'accepte de recevoir par email les offres, nouveautés et mon cadeau d'anniversaire (désinscription possible à tout moment).</label>
     </div>
+    <p style="font-size:.8rem;color:#777;margin:12px 0 0">En créant ma carte, j'accepte que mes données soient utilisées pour le programme de fidélité. <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Politique de confidentialité</a></p>
     <button id="btnInscrire">Créer ma carte</button>
     <div class="msg" id="msgInscription"></div>
     <p class="center" style="margin:14px 0 0;font-size:.9rem"><a href="#" id="lienRecup" style="color:var(--c1)">Vous avez déjà une carte ? La retrouver</a></p>
@@ -158,6 +159,10 @@
         <button class="ghost" id="btnAnniv">Enregistrer mon anniversaire</button>
       </div>
       <div class="msg" id="msgPref"></div>
+      <div style="border-top:1px solid #eee;margin-top:16px;padding-top:12px">
+        <a href="confidentialite.html" target="_blank" rel="noopener" style="color:#666;font-size:.85rem">Politique de confidentialité</a>
+        <button class="ghost" id="btnSupprimerCarte" style="border-color:#b00020;color:#b00020">Supprimer ma carte et mes données</button>
+      </div>
     </section>
 
     <section class="card center">
@@ -435,6 +440,19 @@
       message($('msgRecup'), 'Si cette adresse a une carte ici, vous allez recevoir le lien dans quelques minutes (pensez aux spams).', true);
     } catch (e) { message($('msgRecup'), e.message); }
     finally { setTimeout(() => { b.disabled = false; }, 10000); }
+  });
+
+  $('btnSupprimerCarte').addEventListener('click', async () => {
+    const b = $('btnSupprimerCarte');
+    if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Confirmer : tout effacer définitivement (tampons compris) ?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = 'Supprimer ma carte et mes données'; }, 6000); return; }
+    b.disabled = true;
+    try {
+      await rpc('supprimer_ma_carte', { p_token: token });
+      effacerToken(); token = null; clearInterval(minuterie);
+      montrer('blocInscription');
+      message($('msgInscription'), 'Votre carte et toutes vos données ont été supprimées.', true);
+    } catch (e) { message($('msgPref'), e.message); }
+    finally { b.disabled = false; b.dataset.confirm = ''; b.textContent = 'Supprimer ma carte et mes données'; }
   });
 
   $('btnRafraichir').addEventListener('click', () => { if (token) afficherCarte().catch(() => {}); });
