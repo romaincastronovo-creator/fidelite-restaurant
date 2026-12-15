@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+<link rel="manifest" href="manifest-carte.json">
+<link rel="apple-touch-icon" id="iconeApple" href="icones/carte-180.png">
+<meta name="apple-mobile-web-app-title" content="Ma carte">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#c0392b">
@@ -166,6 +169,11 @@
     </section>
 
     <section class="card center">
+      <div id="blocInstaller" class="hidden" style="margin-bottom:14px">
+        <h2>📲 Mettez votre carte sur l'écran d'accueil</h2>
+        <p class="sub" style="margin:0" id="aideInstaller"></p>
+        <button id="btnInstaller" class="hidden">Installer l'appli</button>
+      </div>
       <h2>Ne perdez pas votre carte</h2>
       <p class="sub" style="margin:0">Gardez ce lien privé : il permet de retrouver votre carte sur un autre téléphone. Astuce : ajoutez cette page à votre écran d'accueil.</p>
       <button class="ghost" id="btnLien">Copier le lien de ma carte</button>
@@ -191,7 +199,8 @@
   const $ = (id) => document.getElementById(id);
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const params = new URLSearchParams(location.search);
-  const slugBrut = (params.get('r') || 'demo').toLowerCase();
+  let dernierResto = null; try { dernierResto = localStorage.getItem('fidelite_dernier_resto'); } catch {}
+  const slugBrut = (params.get('r') || dernierResto || 'demo').toLowerCase();
   const slug = /^[a-z0-9-]{3,40}$/.test(slugBrut) ? slugBrut : 'demo';
   const codeParrainUrl = (params.get('p') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
   const cleStockage = 'fidelite_carte_' + slug;
@@ -265,6 +274,8 @@
       $('restoNom').textContent = resto.nom;
       $('restoInfo').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
       document.title = resto.nom + ' — Ma carte de fidélité';
+      try { localStorage.setItem('fidelite_dernier_resto', slug); } catch {}
+      document.querySelector('meta[name=apple-mobile-web-app-title]').setAttribute('content', resto.nom.slice(0, 20));
       if (resto.fond_url && resto.fond_url.startsWith('https://xyxxgzwxezztoigfiuui.supabase.co/storage/v1/object/public/fonds/')) {
         $('fond').style.backgroundImage = 'url("' + resto.fond_url.replace(/["\\]/g, '') + '")';
         $('fond').classList.remove('hidden'); document.body.classList.add('avec-fond');
@@ -310,6 +321,7 @@
     dernierCode = c.code_parrainage;
     $('cCode').textContent = c.code_parrainage;
     dessinerQR(LIEN_PATRON + token);
+    majInstaller();
     $('prefMails').checked = !!c.consentement_mails;
     if (c.prefere_actif) {
       $('questionPrefere2').textContent = c.question_prefere;
@@ -441,6 +453,22 @@
     } catch (e) { message($('msgRecup'), e.message); }
     finally { setTimeout(() => { b.disabled = false; }, 10000); }
   });
+
+  // ---------- appli sur l'écran d'accueil (PWA) ----------
+  let invitation = null;
+  const dejaInstallee = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  function majInstaller() {
+    if (dejaInstallee()) { $('blocInstaller').classList.add('hidden'); return; }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('aideInstaller').textContent = invitation ? 'Votre carte s\'ouvrira comme une appli, sans passer par le navigateur.'
+      : ios ? 'Dans Safari, touchez le bouton Partager ⬆︎ puis « Sur l\'écran d\'accueil ». Votre carte s\'ouvrira comme une appli.'
+      : 'Dans le menu du navigateur (⋮), choisissez « Ajouter à l\'écran d\'accueil » ou « Installer l\'application ».';
+    $('btnInstaller').classList.toggle('hidden', !invitation);
+    $('blocInstaller').classList.remove('hidden');
+  }
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e; majInstaller(); });
+  $('btnInstaller').addEventListener('click', async () => { if (!invitation) return; invitation.prompt(); await invitation.userChoice.catch(() => {}); invitation = null; majInstaller(); });
+  window.addEventListener('appinstalled', () => $('blocInstaller').classList.add('hidden'));
 
   $('btnSupprimerCarte').addEventListener('click', async () => {
     const b = $('btnSupprimerCarte');

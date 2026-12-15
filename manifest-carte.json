@@ -1,0 +1,15 @@
+{
+  "id": "./carte.html",
+  "name": "Ma carte de fidélité",
+  "short_name": "Ma carte",
+  "start_url": "./carte.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f0e6",
+  "theme_color": "#c0392b",
+  "lang": "fr",
+  "icons": [
+    { "src": "icones/carte-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/carte-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
