@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1d1d1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Espace patron</title>
+<style>
+  :root { --c1: #c0392b; --c2: #f5f0e6; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f4f5; color: #1d1d1d; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .hidden { display: none !important; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 14px; }
+  h1 { margin: 0; font-size: 1.4rem; }
+  h2 { margin: 0 0 10px; font-size: 1.15rem; }
+  label { display: block; font-size: .9rem; margin: 14px 0 5px; font-weight: 500; }
+  input[type=email], input[type=password], input[type=search] { width: 100%; padding: 13px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; }
+  button { padding: 14px 16px; border: 0; border-radius: 12px; background: var(--c1); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  button.full { width: 100%; margin-top: 16px; }
+  button.ghost { background: transparent; color: var(--c1); border: 1.5px solid var(--c1); }
+  button.grey { background: #eee; color: #333; }
+  button.gold { background: #e6a817; color: #1d1d1d; }
+  button:disabled { opacity: .5; }
+  .msg { margin-top: 10px; font-size: .95rem; min-height: 1.2em; }
+  .err { color: #b00020; } .ok { color: #1b7f3a; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .top small { color: #777; display: block; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #e7e7ea; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
+  .tabs button { background: transparent; color: #444; padding: 10px; font-size: .95rem; }
+  .tabs button.on { background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .scan-btn { width: 100%; padding: 28px; font-size: 1.2rem; border-radius: 18px; }
+  video { width: 100%; border-radius: 14px; background: #000; aspect-ratio: 1; object-fit: cover; }
+  .viseur { position: relative; }
+  .viseur::after { content: ""; position: absolute; inset: 18%; border: 3px solid rgba(255,255,255,.85); border-radius: 18px; pointer-events: none; }
+  .client-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .big { font-size: 2.2rem; font-weight: 700; color: var(--c1); }
+  .stamps { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin: 12px 0; }
+  .stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--c1); opacity: .4; }
+  .stamp.on { background: var(--c1); border-style: solid; opacity: 1; }
+  .meta { color: #666; font-size: .9rem; line-height: 1.6; }
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 16px 0 6px; }
+  .stepper button { width: 52px; height: 52px; padding: 0; font-size: 1.5rem; border-radius: 50%; }
+  .stepper output { font-size: 1.8rem; font-weight: 700; min-width: 40px; text-align: center; }
+  .actions { display: grid; gap: 10px; margin-top: 10px; }
+  .reward-banner { background: #fff6dd; border: 1px solid #e6a817; border-radius: 12px; padding: 12px; font-weight: 600; margin-top: 10px; }
+  .list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 4px; border-bottom: 1px solid #eee; cursor: pointer; }
+  .list li:last-child { border-bottom: 0; }
+  .list .nom { font-weight: 600; }
+  .list .sous { color: #777; font-size: .85rem; overflow-wrap: anywhere; }
+  .pill { background: var(--c2); color: var(--c1); font-weight: 700; border-radius: 99px; padding: 5px 10px; white-space: nowrap; }
+  .pill.gold { background: #fff6dd; color: #9a6b00; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .stat { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+  .stat b { display: block; font-size: 1.9rem; color: var(--c1); }
+  .stat span { color: #666; font-size: .9rem; }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- CONNEXION -->
+  <section id="vueLogin" class="hidden">
+    <div class="card" style="max-width:420px;margin:40px auto">
+      <h1>Espace patron</h1>
+      <p class="meta" style="margin:6px 0 0">Connectez-vous pour tamponner les cartes de vos clients.</p>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username" inputmode="email">
+      <label for="loginMdp">Mot de passe</label>
+      <input id="loginMdp" type="password" autocomplete="current-password">
+      <button class="full" id="btnLogin">Se connecter</button>
+      <div class="msg" id="msgLogin"></div>
+    </div>
+  </section>
+
+  <!-- APPLICATION -->
+  <section id="vueApp" class="hidden">
+    <div class="top">
+      <div><h1 id="restoNom">…</h1><small id="restoRegle"></small></div>
+      <button class="grey" id="btnLogout" style="padding:10px 14px;font-size:.9rem">Déconnexion</button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="on" data-onglet="ongletScan">Scanner</button>
+      <button data-onglet="ongletClients">Clients</button>
+      <button data-onglet="ongletStats">Statistiques</button>
+    </div>
+
+    <!-- Fiche client (après scan ou clic) -->
+    <section class="card hidden" id="fiche">
+      <div class="client-head">
+        <h2 id="fNom" style="margin:0"></h2>
+        <div class="big" id="fCompteur"></div>
+      </div>
+      <div class="stamps" id="fStamps"></div>
+      <div class="meta" id="fMeta"></div>
+      <div class="reward-banner hidden" id="fReward"></div>
+      <div class="stepper">
+        <button class="grey" id="moins" aria-label="Moins">−</button>
+        <output id="qte">1</output>
+        <button class="grey" id="plus" aria-label="Plus">+</button>
+      </div>
+      <div class="actions">
+        <button id="btnTampon">Ajouter 1 tampon</button>
+        <button class="gold hidden" id="btnRecompense">Valider la récompense</button>
+        <button class="ghost" id="btnFermer">Fermer</button>
+      </div>
+      <div class="msg" id="fMsg"></div>
+    </section>
+
+    <!-- Onglet scanner -->
+    <div id="ongletScan">
+      <div class="card" id="blocScanIdle">
+        <button class="scan-btn" id="btnScan">📷 Scanner une carte</button>
+        <p class="meta center" style="margin:10px 0 0">Le client montre le QR code de sa carte. Pas de QR ? Cherchez-le dans l'onglet Clients.</p>
+        <div class="msg" id="msgScan"></div>
+      </div>
+      <div class="card hidden" id="blocScan">
+        <div class="viseur"><video id="video" playsinline muted></video></div>
+        <button class="full grey" id="btnStopScan">Annuler</button>
+      </div>
+    </div>
+
+    <!-- Onglet clients -->
+    <div id="ongletClients" class="hidden">
+      <div class="card">
+        <input type="search" id="recherche" placeholder="Rechercher un prénom, un email…" autocomplete="off">
+        <ul class="list" id="listeClients"></ul>
+        <p class="meta center hidden" id="aucunClient">Aucun client pour l'instant.</p>
+      </div>
+    </div>
+
+    <!-- Onglet stats -->
+    <div id="ongletStats" class="hidden">
+      <div class="grid" id="stats"></div>
+      <p class="meta center" style="margin-top:12px">Chiffres du mois en cours, sauf mention « total ».</p>
+    </div>
+  </section>
+
+</main>
+
+<script src="js/jsQR.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+  const CLE_SESSION = 'fidelite_patron_session';
+  const QR_RE = /^FIDELITE:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+  const $ = (id) => document.getElementById(id);
+
+  let session = null;
+  let resto = null;
+  let clients = [];
+  let ficheToken = null;
+  let qte = 1;
+  let flux = null;
+  let boucle = null;
+
+  // ---------- session ----------
+  function chargerSession() { try { return JSON.parse(localStorage.getItem(CLE_SESSION) || 'null'); } catch { return null; } }
+  function sauverSession(s) { session = s; try { s ? localStorage.setItem(CLE_SESSION, JSON.stringify(s)) : localStorage.removeItem(CLE_SESSION); } catch {} }
+
+  async function auth(chemin, corps) {
+    const rep = await fetch(SUPABASE_URL + '/auth/v1/' + chemin, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+      body: JSON.stringify(corps), credentials: 'omit', cache: 'no-store'
+    });
+    const d = await rep.json().catch(() => ({}));
+    if (!rep.ok) throw new Error(d.error_description || d.msg || d.message || 'Connexion impossible');
+    return { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (d.expires_in || 3600) };
+  }
+
+  async function jetonValide() {
+    if (!session) throw new Error('non connecté');
+    if (session.expires_at - 60 < Date.now() / 1000) {
+      try { sauverSession(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token })); }
+      catch { deconnecter(); throw new Error('Session expirée, reconnectez-vous.'); }
+    }
+    return session.access_token;
+  }
+
+  async function api(chemin, options = {}) {
+    const jeton = await jetonValide();
+    const rep = await fetch(SUPABASE_URL + chemin, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jeton },
+      credentials: 'omit', cache: 'no-store'
+    });
+    const d = await rep.json().catch(() => null);
+    if (rep.status === 401) { deconnecter(); throw new Error('Session expirée, reconnectez-vous.'); }
+    if (!rep.ok) throw new Error((d && d.message) || 'Erreur');
+    return d;
+  }
+  const rpc = (f, corps) => api('/rest/v1/rpc/' + f, { method: 'POST', body: JSON.stringify(corps) });
+
+  // ---------- utilitaires ----------
+  const msg = (el, t, ok) => { el.textContent = t; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const couleurSure = (c, d) => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : d;
+  const dateFr = (d) => d ? new Date(d).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+
+  // ---------- connexion ----------
+  $('btnLogin').addEventListener('click', async () => {
+    const b = $('btnLogin'); b.disabled = true;
+    try {
+      sauverSession(await auth('token?grant_type=password', { email: $('loginEmail').value.trim(), password: $('loginMdp').value }));
+      $('loginMdp').value = '';
+      await demarrerApp();
+    } catch (e) {
+      msg($('msgLogin'), e.message === 'Invalid login credentials' ? 'Email ou mot de passe incorrect.' : e.message);
+    } finally { b.disabled = false; }
+  });
+  $('loginMdp').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnLogin').click(); });
+
+  function deconnecter() {
+    const jeton = session && session.access_token;
+    sauverSession(null); arreterScan();
+    if (jeton) fetch(SUPABASE_URL + '/auth/v1/logout', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jeton } }).catch(() => {});
+    $('vueApp').classList.add('hidden'); $('vueLogin').classList.remove('hidden');
+  }
+  $('btnLogout').addEventListener('click', deconnecter);
+
+  // ---------- chargement ----------
+  async function demarrerApp() {
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage&limit=1');
+    if (!restos || !restos.length) {
+      sauverSession(null);
+      $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
+      return msg($('msgLogin'), "Ce compte n'est relié à aucun restaurant. Contactez votre administrateur.");
+    }
+    resto = restos[0];
+    document.documentElement.style.setProperty('--c1', couleurSure(resto.couleur_principale, '#c0392b'));
+    document.documentElement.style.setProperty('--c2', couleurSure(resto.couleur_secondaire, '#f5f0e6'));
+    $('restoNom').textContent = resto.nom;
+    $('restoRegle').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
+    document.title = resto.nom + ' — Espace patron';
+    $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
+    await chargerClients();
+  }
+
+  async function chargerClients() {
+    clients = await api('/rest/v1/clients?select=id,prenom,email,telephone,tampons,recompenses_obtenues,carte_token,parrain_id,derniere_visite,created_at,consentement_mails&order=created_at.desc') || [];
+    afficherListe(); chargerStats().catch(() => {});
+  }
+
+  // ---------- onglets ----------
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    ['ongletScan', 'ongletClients', 'ongletStats'].forEach(id => $(id).classList.toggle('hidden', id !== b.dataset.onglet));
+    if (b.dataset.onglet !== 'ongletScan') arreterScan();
+    if (b.dataset.onglet === 'ongletStats') chargerStats().catch(() => {});
+  }));
+
+  // ---------- scanner ----------
+  $('btnScan').addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return msg($('msgScan'), "Caméra non disponible sur cet appareil.");
+    try {
+      flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    } catch {
+      return msg($('msgScan'), "Accès à la caméra refusé. Autorisez-la dans les réglages du navigateur.");
+    }
+    $('msgScan').textContent = '';
+    const v = $('video'); v.srcObject = flux; await v.play().catch(() => {});
+    $('blocScanIdle').classList.add('hidden'); $('blocScan').classList.remove('hidden');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    let dernier = 0;
+    const tick = (t) => {
+      if (!flux) return;
+      if (t - dernier > 150 && v.readyState >= 2) {
+        dernier = t;
+        const w = 480, h = Math.round(480 * v.videoHeight / v.videoWidth) || 480;
+        canvas.width = w; canvas.height = h;
+        ctx.drawImage(v, 0, 0, w, h);
+        const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+        if (code && code.data) {
+          const m = QR_RE.exec(code.data.trim());
+          if (m) { if (navigator.vibrate) navigator.vibrate(80); arreterScan(); ouvrirFiche(m[1].toLowerCase()); return; }
+        }
+      }
+      boucle = requestAnimationFrame(tick);
+    };
+    boucle = requestAnimationFrame(tick);
+  });
+
+  function arreterScan() {
+    if (boucle) cancelAnimationFrame(boucle); boucle = null;
+    if (flux) flux.getTracks().forEach(t => t.stop()); flux = null;
+    $('video').srcObject = null;
+    $('blocScan').classList.add('hidden'); $('blocScanIdle').classList.remove('hidden');
+  }
+  $('btnStopScan').addEventListener('click', arreterScan);
+
+  // ---------- fiche client ----------
+  function ouvrirFiche(token) {
+    const c = clients.find(x => x.carte_token === token);
+    if (!c) {
+      // carte inconnue de ce restaurant (ou client inscrit après le chargement) : on recharge une fois
+      return chargerClients().then(() => {
+        const c2 = clients.find(x => x.carte_token === token);
+        if (c2) afficherFiche(c2); else msg($('msgScan'), "Cette carte n'appartient pas à votre restaurant.");
+      }).catch(e => msg($('msgScan'), e.message));
+    }
+    afficherFiche(c);
+  }
+
+  function afficherFiche(c) {
+    ficheToken = c.carte_token; qte = 1; $('qte').textContent = '1';
+    $('fMsg').textContent = '';
+    $('fNom').textContent = c.prenom;
+    rafraichirFiche(c);
+    $('fiche').classList.remove('hidden');
+    $('fiche').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function rafraichirFiche(c) {
+    const req = resto.tampons_requis;
+    $('fCompteur').textContent = c.tampons + '/' + req;
+    const g = $('fStamps'); g.replaceChildren();
+    g.style.gridTemplateColumns = 'repeat(' + Math.min(req, 10) + ', 1fr)';
+    for (let i = 0; i < req; i++) { const d = document.createElement('div'); d.className = 'stamp' + (i < c.tampons ? ' on' : ''); g.appendChild(d); }
+    const parrain = c.parrain_id ? clients.find(x => x.id === c.parrain_id) : null;
+    const filleuls = clients.filter(x => x.parrain_id === c.id).length;
+    const lignes = [
+      'Email : ' + c.email,
+      'Dernière visite : ' + dateFr(c.derniere_visite) + ' · Inscrit le ' + dateFr(c.created_at),
+      'Récompenses obtenues : ' + c.recompenses_obtenues,
+      parrain ? 'Parrainé par ' + parrain.prenom : null,
+      filleuls ? pluriel(filleuls, 'ami') + ' parrainé' + (filleuls > 1 ? 's' : '') : null
+    ].filter(Boolean);
+    const meta = $('fMeta'); meta.replaceChildren();
+    lignes.forEach(l => { const d = document.createElement('div'); d.textContent = l; meta.appendChild(d); });
+    const ok = c.tampons >= req;
+    $('fReward').classList.toggle('hidden', !ok);
+    $('fReward').textContent = ok ? '🎉 Récompense disponible : ' + resto.recompense : '';
+    $('btnRecompense').classList.toggle('hidden', !ok);
+  }
+
+  function majQte(n) { qte = Math.max(1, Math.min(10, n)); $('qte').textContent = String(qte); $('btnTampon').textContent = 'Ajouter ' + pluriel(qte, 'tampon'); }
+  $('moins').addEventListener('click', () => majQte(qte - 1));
+  $('plus').addEventListener('click', () => majQte(qte + 1));
+
+  $('btnTampon').addEventListener('click', async () => {
+    const b = $('btnTampon'); b.disabled = true;
+    try {
+      const r = (await rpc('ajouter_tampon', { p_token: ficheToken, p_quantite: qte }))[0];
+      await chargerClients();
+      const c = clients.find(x => x.carte_token === ficheToken);
+      if (c) rafraichirFiche(c);
+      msg($('fMsg'), '✓ ' + pluriel(qte, 'tampon') + ' ajouté' + (qte > 1 ? 's' : '') + ' à ' + r.prenom + (r.recompense_disponible ? ' — récompense disponible !' : '.'), true);
+      majQte(1);
+    } catch (e) { msg($('fMsg'), e.message); }
+    finally { b.disabled = false; }
+  });
+
+  $('btnRecompense').addEventListener('click', async () => {
+    const b = $('btnRecompense');
+    if (b.dataset.confirm !== '1') {
+      b.dataset.confirm = '1'; b.textContent = 'Confirmer : ' + resto.recompense + ' remis(e) ?';
+      setTimeout(() => { b.dataset.confirm = ''; b.textContent = 'Valider la récompense'; }, 5000);
+      return;
+    }
+    b.dataset.confirm = ''; b.textContent = 'Valider la récompense'; b.disabled = true;
+    try {
+      const r = (await rpc('utiliser_recompense', { p_token: ficheToken }))[0];
+      await chargerClients();
+      const c = clients.find(x => x.carte_token === ficheToken);
+      if (c) rafraichirFiche(c);
+      msg($('fMsg'), '🎉 Récompense validée pour ' + r.prenom + '. Il lui reste ' + pluriel(r.tampons, 'tampon') + '.', true);
+    } catch (e) { msg($('fMsg'), e.message); }
+    finally { b.disabled = false; }
+  });
+
+  $('btnFermer').addEventListener('click', () => { $('fiche').classList.add('hidden'); ficheToken = null; });
+
+  // ---------- liste clients ----------
+  function afficherListe() {
+    const q = $('recherche').value.trim().toLowerCase();
+    const ul = $('listeClients'); ul.replaceChildren();
+    const liste = clients.filter(c => !q || c.prenom.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || (c.telephone || '').includes(q));
+    $('aucunClient').classList.toggle('hidden', clients.length > 0);
+    liste.forEach(c => {
+      const li = document.createElement('li');
+      const g = document.createElement('div');
+      const n = document.createElement('div'); n.className = 'nom'; n.textContent = c.prenom;
+      const s = document.createElement('div'); s.className = 'sous'; s.textContent = c.email + ' · vu le ' + dateFr(c.derniere_visite);
+      g.append(n, s);
+      const p = document.createElement('span');
+      const pret = c.tampons >= resto.tampons_requis;
+      p.className = 'pill' + (pret ? ' gold' : ''); p.textContent = (pret ? '🎉 ' : '') + c.tampons + '/' + resto.tampons_requis;
+      li.append(g, p);
+      li.addEventListener('click', () => afficherFiche(c));
+      ul.appendChild(li);
+    });
+  }
+  $('recherche').addEventListener('input', afficherListe);
+
+  // ---------- stats ----------
+  async function chargerStats() {
+    const debut = new Date(); debut.setDate(1); debut.setHours(0, 0, 0, 0);
+    const mv = await api('/rest/v1/mouvements?select=type,quantite&created_at=gte.' + encodeURIComponent(debut.toISOString())) || [];
+    const somme = (t) => mv.filter(m => m.type === t).reduce((a, m) => a + (m.quantite || 0), 0);
+    const nb = (t) => mv.filter(m => m.type === t).length;
+    const items = [
+      [nb('tampon'), 'visites tamponnées'],
+      [somme('tampon'), 'tampons donnés'],
+      [nb('inscription'), 'nouveaux clients'],
+      [nb('recompense'), 'récompenses remises'],
+      [nb('parrainage'), 'parrainages réussis'],
+      [clients.length, 'clients (total)'],
+      [clients.filter(c => c.parrain_id).length, 'clients parrainés (total)'],
+      [clients.filter(c => c.consentement_mails).length, 'acceptent les mails (total)']
+    ];
+    const g = $('stats'); g.replaceChildren();
+    items.forEach(([v, l]) => {
+      const d = document.createElement('div'); d.className = 'stat';
+      const b = document.createElement('b'); b.textContent = String(v);
+      const s = document.createElement('span'); s.textContent = l;
+      d.append(b, s); g.appendChild(d);
+    });
+  }
+
+  // ---------- démarrage ----------
+  (async () => {
+    session = chargerSession();
+    if (session && session.refresh_token) {
+      try { await demarrerApp(); return; } catch { sauverSession(null); }
+    }
+    $('vueLogin').classList.remove('hidden');
+  })();
+})();
+</script>
+</body>
+</html>
