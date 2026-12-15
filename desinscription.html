@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Se désinscrire</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f5f0e6; color: #1d1d1d; }
+  main { max-width: 420px; margin: 60px auto; padding: 0 16px; }
+  .card { background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,.08); text-align: center; }
+  h1 { font-size: 1.4rem; margin: 0 0 10px; }
+  p { color: #555; line-height: 1.5; }
+  button { width: 100%; margin-top: 12px; padding: 14px; border: 0; border-radius: 12px; background: #1d1d1d; color: #fff; font-size: 1rem; font-weight: 600; }
+  .err { color: #b00020; } .ok { color: #1b7f3a; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Se désinscrire des offres</h1>
+    <p id="texte">Vous ne recevrez plus les offres, anniversaires et rappels par email. Votre carte de fidélité et vos tampons restent intacts.</p>
+    <button id="btn">Confirmer la désinscription</button>
+    <p id="msg"></p>
+  </div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const URL_SB = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  const CLE = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+  const m = /(?:^|[#&])t=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(location.hash);
+  const msg = (t, ok) => { const el = document.getElementById('msg'); el.textContent = t; el.className = ok ? 'ok' : 'err'; };
+  const btn = document.getElementById('btn');
+  if (!m) { btn.classList.add('hidden'); msg('Lien de désinscription invalide.'); return; }
+  // Confirmation par clic : évite que les antivirus de messagerie, qui ouvrent les liens, désinscrivent sans le vouloir.
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const rep = await fetch(URL_SB + '/rest/v1/rpc/desinscrire_mails', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CLE },
+        body: JSON.stringify({ p_token: m[1] }), credentials: 'omit', referrerPolicy: 'no-referrer'
+      });
+      const d = await rep.json().catch(() => null);
+      if (!rep.ok) throw new Error((d && d.message) || 'Erreur');
+      if (!d || !d.length) throw new Error('Lien de désinscription invalide.');
+      btn.classList.add('hidden');
+      history.replaceState(null, '', location.pathname);
+      msg('C\'est fait : vous ne recevrez plus les offres de ' + d[0].restaurant_nom + '. Vous pouvez les réactiver depuis votre carte.', true);
+    } catch (e) { btn.disabled = false; msg(e.message); }
+  });
+})();
+</script>
+</body>
+</html>

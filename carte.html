@@ -47,6 +47,15 @@
   .foot { text-align: center; font-size: .8rem; color: #888; margin-top: 24px; }
   .foot a { color: #888; }
   .loader { text-align: center; color: #777; padding: 40px 0; }
+  .anniv { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+  select { width: 100%; padding: 13px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; color: #1d1d1d; -webkit-appearance: none; appearance: none; }
+  .pref { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+  .switch { position: relative; width: 52px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #ccc; border-radius: 99px; transition: .2s; }
+  .switch span::before { content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: var(--c1); }
+  .switch input:checked + span::before { transform: translateX(22px); }
 </style>
 </head>
 <body>
@@ -69,9 +78,14 @@
     <input id="tel" type="tel" maxlength="30" autocomplete="tel">
     <label for="parrain">Code de parrainage <span style="font-weight:400;color:#888">(facultatif)</span></label>
     <input id="parrain" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px">
+    <label>Anniversaire <span style="font-weight:400;color:#888">(facultatif — pour recevoir un cadeau)</span></label>
+    <div class="anniv">
+      <select id="annivJour" aria-label="Jour"><option value="">Jour</option></select>
+      <select id="annivMois" aria-label="Mois"><option value="">Mois</option></select>
+    </div>
     <div class="check">
       <input id="consent" type="checkbox">
-      <label for="consent" style="margin:0;font-weight:400">J'accepte de recevoir les offres du restaurant par email (désinscription possible à tout moment).</label>
+      <label for="consent" style="margin:0;font-weight:400">J'accepte de recevoir par email les offres, nouveautés et mon cadeau d'anniversaire (désinscription possible à tout moment).</label>
     </div>
     <button id="btnInscrire">Créer ma carte</button>
     <div class="msg" id="msgInscription"></div>
@@ -101,6 +115,24 @@
       <div class="code" id="cCode"></div>
       <button id="btnPartager">Partager mon code</button>
       <div class="msg" id="msgPartage"></div>
+    </section>
+
+    <section class="card">
+      <h2>Mes préférences</h2>
+      <div class="pref">
+        <div><strong>Offres par email</strong><div class="sub" style="margin:2px 0 0;font-size:.85rem">Nouveautés, cadeau d'anniversaire, rappels</div></div>
+        <label class="switch"><input type="checkbox" id="prefMails"><span></span></label>
+      </div>
+      <div id="blocAnnivCarte" class="hidden" style="margin-top:16px">
+        <strong>🎂 Votre anniversaire</strong>
+        <div class="sub" style="margin:2px 0 8px;font-size:.85rem" id="annivTexte"></div>
+        <div class="anniv">
+          <select id="annivJour2" aria-label="Jour"><option value="">Jour</option></select>
+          <select id="annivMois2" aria-label="Mois"><option value="">Mois</option></select>
+        </div>
+        <button class="ghost" id="btnAnniv">Enregistrer mon anniversaire</button>
+      </div>
+      <div class="msg" id="msgPref"></div>
     </section>
 
     <section class="card center">
@@ -237,6 +269,9 @@
     dernierCode = c.code_parrainage;
     $('cCode').textContent = c.code_parrainage;
     dessinerQR(QR_PREFIXE + token);
+    $('prefMails').checked = !!c.consentement_mails;
+    $('blocAnnivCarte').classList.toggle('hidden', !!c.anniv_renseigne);
+    $('annivTexte').textContent = 'Indiquez-le pour recevoir « ' + (c.cadeau_anniversaire || 'un cadeau') + ' » (avec les offres par email activées). Il ne pourra plus être modifié ensuite.';
     montrer('blocCarte');
     return true;
   }
@@ -246,6 +281,42 @@
     minuterie = setInterval(() => { if (token && document.visibilityState === 'visible') afficherCarte().catch(() => {}); }, 15000);
   }
 
+  // ---------- anniversaire ----------
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  function remplirSelects(idJour, idMois) {
+    for (let j = 1; j <= 31; j++) { const o = document.createElement('option'); o.value = String(j); o.textContent = String(j); $(idJour).appendChild(o); }
+    MOIS.forEach((m, i) => { const o = document.createElement('option'); o.value = String(i + 1); o.textContent = m; $(idMois).appendChild(o); });
+  }
+  remplirSelects('annivJour', 'annivMois');
+  remplirSelects('annivJour2', 'annivMois2');
+  function lireAnniv(idJour, idMois) {
+    const j = parseInt($(idJour).value, 10), m = parseInt($(idMois).value, 10);
+    if (!j && !m) return { ok: true, jour: null, mois: null };
+    if (!j || !m) return { ok: false };
+    const d = new Date(2000, m - 1, j);
+    return d.getMonth() === m - 1 ? { ok: true, jour: j, mois: m } : { ok: false };
+  }
+
+  $('prefMails').addEventListener('change', async (e) => {
+    const actif = e.target.checked;
+    try {
+      await rpc('changer_consentement_mails', { p_token: token, p_actif: actif });
+      message($('msgPref'), actif ? 'Offres par email activées.' : 'Vous ne recevrez plus d\'offres par email.', true);
+    } catch (err) { e.target.checked = !actif; message($('msgPref'), err.message); }
+  });
+
+  $('btnAnniv').addEventListener('click', async () => {
+    const a = lireAnniv('annivJour2', 'annivMois2');
+    if (!a.ok || !a.jour) return message($('msgPref'), 'Choisissez un jour et un mois valides.');
+    const b = $('btnAnniv'); b.disabled = true;
+    try {
+      await rpc('definir_anniversaire', { p_token: token, p_jour: a.jour, p_mois: a.mois });
+      $('blocAnnivCarte').classList.add('hidden');
+      message($('msgPref'), 'Anniversaire enregistré : ' + a.jour + ' ' + MOIS[a.mois - 1] + ' 🎂', true);
+    } catch (e) { message($('msgPref'), e.message); }
+    finally { b.disabled = false; }
+  });
+
   // ---------- actions ----------
   $('btnInscrire').addEventListener('click', async () => {
     const msg = $('msgInscription');
@@ -253,6 +324,8 @@
     const email = $('email').value.trim();
     if (!prenom) return message(msg, 'Indiquez votre prénom.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return message(msg, 'Adresse email invalide.');
+    const anniv = lireAnniv('annivJour', 'annivMois');
+    if (!anniv.ok) return message(msg, 'Date d\'anniversaire invalide (choisissez le jour et le mois, ou aucun des deux).');
     const btn = $('btnInscrire');
     btn.disabled = true; btn.textContent = 'Création…';
     try {
@@ -260,7 +333,9 @@
         p_slug: slug, p_prenom: prenom, p_email: email,
         p_telephone: $('tel').value.trim() || null,
         p_code_parrain: $('parrain').value.trim() || null,
-        p_consentement: $('consent').checked
+        p_consentement: $('consent').checked,
+        p_anniv_jour: anniv.jour,
+        p_anniv_mois: anniv.mois
       });
       const r = rows && rows[0];
       if (r && r.deja_inscrit) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data: blob:; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1d1d1d">
@@ -30,7 +30,25 @@
   .err { color: #b00020; } .ok { color: #1b7f3a; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
   .top small { color: #777; display: block; }
-  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #e7e7ea; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
+  textarea, input[type=text], input[type=number], input[type=datetime-local] { width: 100%; padding: 13px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; font-family: inherit; }
+  textarea { min-height: 120px; resize: vertical; }
+  .pref { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee; }
+  .switch { position: relative; width: 52px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #ccc; border-radius: 99px; transition: .2s; }
+  .switch span::before { content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: var(--c1); }
+  .switch input:checked + span::before { transform: translateX(22px); }
+  .inline { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .inline input[type=number] { width: 90px; }
+  .radio { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: .95rem; }
+  .apercu { border: 1px dashed #ccc; border-radius: 14px; padding: 16px; margin-top: 14px; background: var(--c2); }
+  .apercu .boite { background: #fff; border-radius: 12px; padding: 18px; }
+  .apercu img, #photoApercu { width: 100%; border-radius: 10px; margin-top: 10px; display: block; }
+  .statut { font-size: .8rem; font-weight: 700; padding: 4px 8px; border-radius: 99px; background: #eee; white-space: nowrap; }
+  .statut.programmee { background: #e8f0ff; color: #1d4ed8; } .statut.envoyee { background: #e7f6ec; color: #1b7f3a; }
+  .statut.en_cours { background: #fff6dd; color: #9a6b00; } .statut.annulee { background: #f3f3f3; color: #888; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #e7e7ea; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
   .tabs button { background: transparent; color: #444; padding: 10px; font-size: .95rem; }
   .tabs button.on { background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
   .scan-btn { width: 100%; padding: 28px; font-size: 1.2rem; border-radius: 18px; }
@@ -89,7 +107,8 @@
     <div class="tabs" role="tablist">
       <button class="on" data-onglet="ongletScan">Scanner</button>
       <button data-onglet="ongletClients">Clients</button>
-      <button data-onglet="ongletStats">Statistiques</button>
+      <button data-onglet="ongletMails">Mails</button>
+      <button data-onglet="ongletStats">Stats</button>
     </div>
 
     <!-- Fiche client (après scan ou clic) -->
@@ -133,6 +152,56 @@
         <input type="search" id="recherche" placeholder="Rechercher un prénom, un email…" autocomplete="off">
         <ul class="list" id="listeClients"></ul>
         <p class="meta center hidden" id="aucunClient">Aucun client pour l'instant.</p>
+      </div>
+    </div>
+
+    <!-- Onglet mails -->
+    <div id="ongletMails" class="hidden">
+      <div class="card">
+        <h2>Mails automatiques</h2>
+        <p class="meta" style="margin:0">Envoyés uniquement aux clients qui ont accepté les offres par email.</p>
+        <div class="pref">
+          <div><strong>« Vous nous manquez »</strong>
+            <div class="inline meta">Après <input type="number" id="joursInactivite" min="14" max="180" step="1"> jours sans visite</div></div>
+          <label class="switch"><input type="checkbox" id="actifInactivite"><span></span></label>
+        </div>
+        <div class="pref" style="border-bottom:0">
+          <div style="flex:1"><strong>🎂 Anniversaire</strong>
+            <div class="meta" style="margin-top:6px">Cadeau offert :</div>
+            <input type="text" id="cadeauAnniv" maxlength="120" placeholder="Ex. un dessert offert"></div>
+          <label class="switch"><input type="checkbox" id="actifAnniv"><span></span></label>
+        </div>
+        <button class="full" id="btnReglages">Enregistrer les réglages</button>
+        <div class="msg" id="msgReglages"></div>
+      </div>
+
+      <div class="card">
+        <h2>Mettre un plat à la une</h2>
+        <p class="meta" style="margin:0" id="nbDestinataires"></p>
+        <label for="campTitre">Titre</label>
+        <input type="text" id="campTitre" maxlength="100" placeholder="Ex. Nouveau : la pizza truffe 🍕">
+        <label for="campMessage">Message</label>
+        <textarea id="campMessage" maxlength="1500" placeholder="Décrivez le plat, le prix, jusqu'à quand…"></textarea>
+        <label for="campPhoto">Photo <span style="font-weight:400;color:#888">(facultatif)</span></label>
+        <input type="file" id="campPhoto" accept="image/jpeg,image/png,image/webp">
+        <img id="photoApercu" class="hidden" alt="">
+        <label>Envoi</label>
+        <div class="radio"><input type="radio" name="quand" id="quandMaintenant" value="maintenant" checked><label for="quandMaintenant" style="margin:0;font-weight:400">Dès que possible</label></div>
+        <div class="radio"><input type="radio" name="quand" id="quandDate" value="date"><label for="quandDate" style="margin:0;font-weight:400">Programmer le…</label></div>
+        <input type="datetime-local" id="campDate" class="hidden">
+        <div class="apercu hidden" id="apercu"></div>
+        <div class="actions" style="margin-top:14px">
+          <button class="ghost" id="btnApercu">Voir l'aperçu</button>
+          <button id="btnProgrammer">Programmer l'envoi</button>
+        </div>
+        <p class="meta" style="margin:10px 0 0">Une campagne par semaine maximum, pour ne pas lasser vos clients.</p>
+        <div class="msg" id="msgCampagne"></div>
+      </div>
+
+      <div class="card">
+        <h2>Mes campagnes</h2>
+        <ul class="list" id="listeCampagnes"></ul>
+        <p class="meta center hidden" id="aucuneCampagne">Aucune campagne pour l'instant.</p>
       </div>
     </div>
 
@@ -229,7 +298,7 @@
 
   // ---------- chargement ----------
   async function demarrerApp() {
-    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage&limit=1');
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire&order=created_at&limit=1');
     if (!restos || !restos.length) {
       sauverSession(null);
       $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
@@ -242,6 +311,7 @@
     $('restoRegle').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
     document.title = resto.nom + ' — Espace patron';
     $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
+    remplirReglages();
     await chargerClients();
   }
 
@@ -253,9 +323,10 @@
   // ---------- onglets ----------
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-    ['ongletScan', 'ongletClients', 'ongletStats'].forEach(id => $(id).classList.toggle('hidden', id !== b.dataset.onglet));
+    ['ongletScan', 'ongletClients', 'ongletMails', 'ongletStats'].forEach(id => $(id).classList.toggle('hidden', id !== b.dataset.onglet));
     if (b.dataset.onglet !== 'ongletScan') arreterScan();
     if (b.dataset.onglet === 'ongletStats') chargerStats().catch(() => {});
+    if (b.dataset.onglet === 'ongletMails') { majDestinataires(); chargerCampagnes().catch(e => msg($('msgCampagne'), e.message)); }
   }));
 
   // ---------- scanner ----------
@@ -402,10 +473,162 @@
   }
   $('recherche').addEventListener('input', afficherListe);
 
+  // ---------- mails : réglages automatiques ----------
+  function remplirReglages() {
+    $('joursInactivite').value = String(resto.jours_inactivite);
+    $('actifInactivite').checked = !!resto.mails_inactivite_actifs;
+    $('cadeauAnniv').value = resto.cadeau_anniversaire || '';
+    $('actifAnniv').checked = !!resto.mails_anniversaire_actifs;
+  }
+  $('btnReglages').addEventListener('click', async () => {
+    const jours = parseInt($('joursInactivite').value, 10);
+    const cadeau = $('cadeauAnniv').value.trim();
+    if (!(jours >= 14 && jours <= 180)) return msg($('msgReglages'), 'Le délai doit être entre 14 et 180 jours.');
+    if (!cadeau) return msg($('msgReglages'), 'Indiquez le cadeau d\'anniversaire.');
+    const b = $('btnReglages'); b.disabled = true;
+    const valeurs = { jours_inactivite: jours, mails_inactivite_actifs: $('actifInactivite').checked, cadeau_anniversaire: cadeau, mails_anniversaire_actifs: $('actifAnniv').checked };
+    try {
+      await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
+      Object.assign(resto, valeurs);
+      msg($('msgReglages'), 'Réglages enregistrés.', true);
+    } catch (e) { msg($('msgReglages'), e.message); }
+    finally { b.disabled = false; }
+  });
+
+  // ---------- mails : campagnes ----------
+  let photoBlob = null;
+  const LIBELLES = { programmee: 'Programmée', en_cours: 'En cours', envoyee: 'Envoyée', annulee: 'Annulée' };
+  const dateHeure = (d) => new Date(d).toLocaleString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+  function majDestinataires() {
+    const n = clients.filter(c => c.consentement_mails).length;
+    $('nbDestinataires').textContent = n
+      ? 'Sera envoyé à ' + pluriel(n, 'client') + ' qui ' + (n > 1 ? 'ont' : 'a') + ' accepté les mails.'
+      : "Aucun client n'a encore accepté les mails : la campagne ne partira chez personne.";
+  }
+
+  document.querySelectorAll('input[name=quand]').forEach(r => r.addEventListener('change', () => {
+    const programmer = $('quandDate').checked;
+    $('campDate').classList.toggle('hidden', !programmer);
+    if (programmer && !$('campDate').value) {
+      const d = new Date(Date.now() + 24 * 3600e3); d.setMinutes(0, 0, 0); d.setHours(11);
+      $('campDate').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+  }));
+
+  // Photo : redimensionnée sur l'appareil (1200 px max) avant l'envoi
+  $('campPhoto').addEventListener('change', async () => {
+    const f = $('campPhoto').files[0];
+    photoBlob = null; $('photoApercu').classList.add('hidden');
+    if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return msg($('msgCampagne'), 'Format accepté : JPG, PNG ou WebP.');
+    try {
+      const img = await createImageBitmap(f);
+      const echelle = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * echelle); c.height = Math.round(img.height * echelle);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      photoBlob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
+      $('photoApercu').src = URL.createObjectURL(photoBlob);
+      $('photoApercu').classList.remove('hidden');
+      $('msgCampagne').textContent = '';
+    } catch { msg($('msgCampagne'), 'Impossible de lire cette photo.'); }
+  });
+
+  function lireCampagne() {
+    const titre = $('campTitre').value.trim(), message = $('campMessage').value.trim();
+    if (titre.length < 3) throw new Error('Le titre doit faire au moins 3 caractères.');
+    if (message.length < 10) throw new Error('Le message doit faire au moins 10 caractères.');
+    let quand = null;
+    if ($('quandDate').checked) {
+      if (!$('campDate').value) throw new Error('Choisissez la date et l\'heure d\'envoi.');
+      const d = new Date($('campDate').value);
+      if (isNaN(d) || d < new Date()) throw new Error('La date d\'envoi doit être dans le futur.');
+      quand = d.toISOString();
+    }
+    return { titre, message, quand };
+  }
+
+  $('btnApercu').addEventListener('click', () => {
+    let c; try { c = lireCampagne(); } catch (e) { return msg($('msgCampagne'), e.message); }
+    $('msgCampagne').textContent = '';
+    const a = $('apercu'); a.replaceChildren();
+    const info = document.createElement('div'); info.className = 'meta'; info.style.marginBottom = '8px';
+    info.textContent = 'Aperçu — objet : « ' + c.titre + ' — ' + resto.nom + ' » · ' + (c.quand ? 'envoi le ' + dateHeure(c.quand) : 'envoi dès que possible');
+    const boite = document.createElement('div'); boite.className = 'boite';
+    const r = document.createElement('div'); r.style.cssText = 'color:var(--c1);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:1px'; r.textContent = resto.nom;
+    const t = document.createElement('div'); t.style.cssText = 'font-size:1.3rem;font-weight:700;margin-top:8px'; t.textContent = c.titre;
+    boite.append(r, t);
+    if (photoBlob) { const i = document.createElement('img'); i.src = $('photoApercu').src; i.alt = ''; boite.appendChild(i); }
+    const m = document.createElement('div'); m.style.cssText = 'margin-top:10px;line-height:1.5;white-space:pre-wrap'; m.textContent = 'Bonjour Julie,\n\n' + c.message;
+    const btn = document.createElement('div'); btn.style.cssText = 'display:inline-block;margin-top:14px;background:var(--c1);color:#fff;font-weight:700;padding:10px 16px;border-radius:8px'; btn.textContent = 'Voir ma carte';
+    boite.append(m, btn);
+    a.append(info, boite); a.classList.remove('hidden');
+  });
+
+  async function envoyerPhoto() {
+    if (!photoBlob) return null;
+    const chemin = resto.id + '/' + crypto.randomUUID() + '.jpg';
+    const jeton = await jetonValide();
+    const rep = await fetch(SUPABASE_URL + '/storage/v1/object/campagnes/' + chemin, {
+      method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jeton, 'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
+      body: photoBlob, credentials: 'omit'
+    });
+    if (!rep.ok) { const d = await rep.json().catch(() => ({})); throw new Error('Envoi de la photo impossible : ' + (d.message || rep.status)); }
+    return SUPABASE_URL + '/storage/v1/object/public/campagnes/' + chemin;
+  }
+
+  $('btnProgrammer').addEventListener('click', async () => {
+    let c; try { c = lireCampagne(); } catch (e) { return msg($('msgCampagne'), e.message); }
+    const b = $('btnProgrammer');
+    if (b.dataset.confirm !== '1') {
+      b.dataset.confirm = '1'; b.textContent = c.quand ? 'Confirmer l\'envoi du ' + dateHeure(c.quand) : 'Confirmer l\'envoi maintenant';
+      setTimeout(() => { b.dataset.confirm = ''; b.textContent = 'Programmer l\'envoi'; }, 5000);
+      return;
+    }
+    b.dataset.confirm = ''; b.textContent = 'Envoi…'; b.disabled = true;
+    try {
+      const image = await envoyerPhoto();
+      await rpc('programmer_campagne', { p_titre: c.titre, p_message: c.message, p_image_url: image, p_envoi_prevu_at: c.quand });
+      msg($('msgCampagne'), c.quand ? '✓ Campagne programmée pour le ' + dateHeure(c.quand) + '.' : '✓ Campagne lancée : les mails partent dans quelques minutes.', true);
+      $('campTitre').value = ''; $('campMessage').value = ''; $('campPhoto').value = ''; photoBlob = null;
+      $('photoApercu').classList.add('hidden'); $('apercu').classList.add('hidden');
+      await chargerCampagnes();
+    } catch (e) { msg($('msgCampagne'), e.message); }
+    finally { b.disabled = false; b.textContent = 'Programmer l\'envoi'; }
+  });
+
+  async function chargerCampagnes() {
+    const liste = await api('/rest/v1/campagnes?select=id,titre,envoi_prevu_at,statut,nb_envoyes,nb_erreurs&order=envoi_prevu_at.desc&limit=30') || [];
+    const ul = $('listeCampagnes'); ul.replaceChildren();
+    $('aucuneCampagne').classList.toggle('hidden', liste.length > 0);
+    liste.forEach(k => {
+      const li = document.createElement('li'); li.style.cursor = 'default';
+      const g = document.createElement('div');
+      const n = document.createElement('div'); n.className = 'nom'; n.textContent = k.titre;
+      const s = document.createElement('div'); s.className = 'sous';
+      s.textContent = dateHeure(k.envoi_prevu_at) + (k.statut === 'envoyee' ? ' · ' + pluriel(k.nb_envoyes, 'mail') + ' envoyé' + (k.nb_envoyes > 1 ? 's' : '') + (k.nb_erreurs ? ' · ' + k.nb_erreurs + ' en erreur' : '') : '');
+      g.append(n, s);
+      const droite = document.createElement('div'); droite.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:6px';
+      const st = document.createElement('span'); st.className = 'statut ' + k.statut; st.textContent = LIBELLES[k.statut] || k.statut;
+      droite.appendChild(st);
+      if (k.statut === 'programmee') {
+        const a = document.createElement('button'); a.className = 'grey'; a.style.cssText = 'padding:6px 10px;font-size:.8rem'; a.textContent = 'Annuler';
+        a.addEventListener('click', async () => {
+          if (a.dataset.confirm !== '1') { a.dataset.confirm = '1'; a.textContent = 'Sûr ?'; return; }
+          try { await rpc('annuler_campagne', { p_id: k.id }); await chargerCampagnes(); } catch (e) { msg($('msgCampagne'), e.message); }
+        });
+        droite.appendChild(a);
+      }
+      li.append(g, droite); ul.appendChild(li);
+    });
+  }
+
   // ---------- stats ----------
   async function chargerStats() {
     const debut = new Date(); debut.setDate(1); debut.setHours(0, 0, 0, 0);
     const mv = await api('/rest/v1/mouvements?select=type,quantite&created_at=gte.' + encodeURIComponent(debut.toISOString())) || [];
+    const mails = await api('/rest/v1/envois_mails?select=statut&statut=eq.' + encodeURIComponent('envoyé') + '&created_at=gte.' + encodeURIComponent(debut.toISOString())).catch(() => []) || [];
     const somme = (t) => mv.filter(m => m.type === t).reduce((a, m) => a + (m.quantite || 0), 0);
     const nb = (t) => mv.filter(m => m.type === t).length;
     const items = [
@@ -414,6 +637,7 @@
       [nb('inscription'), 'nouveaux clients'],
       [nb('recompense'), 'récompenses remises'],
       [nb('parrainage'), 'parrainages réussis'],
+      [mails.length, 'mails envoyés'],
       [clients.length, 'clients (total)'],
       [clients.filter(c => c.parrain_id).length, 'clients parrainés (total)'],
       [clients.filter(c => c.consentement_mails).length, 'acceptent les mails (total)']
