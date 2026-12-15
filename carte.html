@@ -83,6 +83,10 @@
       <select id="annivJour" aria-label="Jour"><option value="">Jour</option></select>
       <select id="annivMois" aria-label="Mois"><option value="">Mois</option></select>
     </div>
+    <div id="blocPrefere" class="hidden">
+      <label for="prefere"><span id="questionPrefere">Votre plat préféré</span> <span style="font-weight:400;color:#888">(facultatif)</span></label>
+      <div id="prefereChamp"></div>
+    </div>
     <div class="check">
       <input id="consent" type="checkbox">
       <label for="consent" style="margin:0;font-weight:400">J'accepte de recevoir par email les offres, nouveautés et mon cadeau d'anniversaire (désinscription possible à tout moment).</label>
@@ -129,6 +133,12 @@
       <div class="pref">
         <div><strong>Offres par email</strong><div class="sub" style="margin:2px 0 0;font-size:.85rem">Nouveautés, cadeau d'anniversaire, rappels</div></div>
         <label class="switch"><input type="checkbox" id="prefMails"><span></span></label>
+      </div>
+      <div id="blocPrefereCarte" class="hidden" style="margin-top:16px">
+        <strong id="questionPrefere2">Votre plat préféré</strong>
+        <div class="sub" style="margin:2px 0 8px;font-size:.85rem">Pour recevoir des offres qui vous ressemblent.</div>
+        <div id="prefereChamp2"></div>
+        <button class="ghost" id="btnPrefere">Enregistrer</button>
       </div>
       <div id="blocAnnivCarte" class="hidden" style="margin-top:16px">
         <strong>🎂 Votre anniversaire</strong>
@@ -242,6 +252,11 @@
       $('restoInfo').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
       document.title = resto.nom + ' — Ma carte de fidélité';
       if (resto.logo_url && /^https:\/\//.test(resto.logo_url)) { $('logo').src = resto.logo_url; $('logo').alt = resto.nom; $('logo').classList.remove('hidden'); }
+      if (resto.prefere_actif) {
+        $('questionPrefere').textContent = resto.question_prefere;
+        champPrefere('prefereChamp', 'prefere', resto.choix_prefere, '');
+        $('blocPrefere').classList.remove('hidden');
+      }
       $('parrainTexte').textContent = resto.bonus_parrainage > 0
         ? 'Quand votre ami vient pour la première fois, vous gagnez ' + resto.bonus_parrainage + ' tampon' + (resto.bonus_parrainage > 1 ? 's' : '') + ' bonus.'
         : 'Faites découvrir le restaurant à vos amis.';
@@ -277,6 +292,11 @@
     $('cCode').textContent = c.code_parrainage;
     dessinerQR(QR_PREFIXE + token);
     $('prefMails').checked = !!c.consentement_mails;
+    if (c.prefere_actif) {
+      $('questionPrefere2').textContent = c.question_prefere;
+      if (!$('prefere2')) champPrefere('prefereChamp2', 'prefere2', c.choix_prefere, c.plat_prefere);
+    }
+    $('blocPrefereCarte').classList.toggle('hidden', !c.prefere_actif);
     $('blocAnnivCarte').classList.toggle('hidden', !!c.anniv_renseigne);
     $('annivTexte').textContent = 'Indiquez-le pour recevoir « ' + (c.cadeau_anniversaire || 'un cadeau') + ' » (avec les offres par email activées). Il ne pourra plus être modifié ensuite.';
     montrer('blocCarte');
@@ -286,6 +306,21 @@
   function demarrerRafraichissement() {
     clearInterval(minuterie);
     minuterie = setInterval(() => { if (token && document.visibilityState === 'visible') afficherCarte().catch(() => {}); }, 15000);
+  }
+
+  // ---------- plat préféré (question et choix réglés par le restaurant) ----------
+  function champPrefere(conteneur, id, choix, valeur) {
+    const c = $(conteneur); c.replaceChildren();
+    let el;
+    if (choix && choix.length) {
+      el = document.createElement('select');
+      const vide = document.createElement('option'); vide.value = ''; vide.textContent = '— Choisir —'; el.appendChild(vide);
+      choix.forEach(x => { const o = document.createElement('option'); o.value = x; o.textContent = x; el.appendChild(o); });
+    } else {
+      el = document.createElement('input'); el.type = 'text'; el.maxLength = 60; el.autocomplete = 'off';
+    }
+    el.id = id; el.value = valeur || '';
+    c.appendChild(el);
   }
 
   // ---------- anniversaire ----------
@@ -310,6 +345,15 @@
       await rpc('changer_consentement_mails', { p_token: token, p_actif: actif });
       message($('msgPref'), actif ? 'Offres par email activées.' : 'Vous ne recevrez plus d\'offres par email.', true);
     } catch (err) { e.target.checked = !actif; message($('msgPref'), err.message); }
+  });
+
+  $('btnPrefere').addEventListener('click', async () => {
+    const b = $('btnPrefere'); b.disabled = true;
+    try {
+      const v = await rpc('changer_plat_prefere', { p_token: token, p_plat: $('prefere2').value.trim() || null });
+      message($('msgPref'), v ? 'Enregistré : ' + v : 'Préférence effacée.', true);
+    } catch (e) { message($('msgPref'), e.message); }
+    finally { b.disabled = false; }
   });
 
   $('btnAnniv').addEventListener('click', async () => {
@@ -342,7 +386,8 @@
         p_code_parrain: $('parrain').value.trim() || null,
         p_consentement: $('consent').checked,
         p_anniv_jour: anniv.jour,
-        p_anniv_mois: anniv.mois
+        p_anniv_mois: anniv.mois,
+        p_plat_prefere: ($('prefere') && $('prefere').value.trim()) || null
       });
       const r = rows && rows[0];
       if (r && r.deja_inscrit) {

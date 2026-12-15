@@ -165,7 +165,7 @@
     <!-- Onglet clients -->
     <div id="ongletClients" class="hidden">
       <div class="card">
-        <input type="search" id="recherche" placeholder="Rechercher un prénom, un email…" autocomplete="off">
+        <input type="search" id="recherche" placeholder="Rechercher un prénom, un email, un plat…" autocomplete="off">
         <ul class="list" id="listeClients"></ul>
         <p class="meta center hidden" id="aucunClient">Aucun client pour l'instant.</p>
       </div>
@@ -180,6 +180,15 @@
           <div><strong>« Vous nous manquez »</strong>
             <div class="inline meta">Après <input type="number" id="joursInactivite" min="14" max="180" step="1"> jours sans visite</div></div>
           <label class="switch"><input type="checkbox" id="actifInactivite"><span></span></label>
+        </div>
+        <div style="padding:0 0 12px;border-bottom:1px solid #eee">
+          <div class="meta" style="margin-top:4px">Offre ajoutée à ce mail <span style="color:#999">(facultatif)</span> :</div>
+          <input type="text" id="offreRetour" maxlength="120" placeholder="Ex. la boisson offerte avec votre plat">
+        </div>
+        <div class="pref">
+          <div><strong>« Plus que X tampons »</strong>
+            <div class="inline meta">Quand il manque <input type="number" id="tamponsRappel" min="1" max="5" step="1"> tampon(s) ou moins</div></div>
+          <label class="switch"><input type="checkbox" id="actifProche"><span></span></label>
         </div>
         <div class="pref" style="border-bottom:0">
           <div style="flex:1"><strong>🎂 Anniversaire</strong>
@@ -243,6 +252,15 @@
         </div>
         <label for="rRecompense">Récompense</label>
         <input type="text" id="rRecompense" maxlength="120" placeholder="Ex. Une pizza offerte">
+        <div class="pref" style="margin-top:10px">
+          <div><strong>Question « préféré » à l'inscription</strong>
+            <div class="meta">Utilisée pour personnaliser les mails.</div></div>
+          <label class="switch"><input type="checkbox" id="rPrefereActif"><span></span></label>
+        </div>
+        <label for="rQuestion">Question posée</label>
+        <input type="text" id="rQuestion" maxlength="60" placeholder="Ex. Votre pizza préférée">
+        <label for="rChoix">Choix proposés <span style="font-weight:400;color:#888">(un par ligne — vide = réponse libre)</span></label>
+        <textarea id="rChoix" placeholder="Margherita&#10;4 fromages&#10;Calzone" style="min-height:100px"></textarea>
         <label>Aperçu de la carte client</label>
         <div id="rApercu" style="border-radius:14px;padding:14px;text-align:center">
           <img id="rApercuLogo" class="hidden" alt="" style="max-height:48px;max-width:48px;border-radius:8px">
@@ -400,7 +418,7 @@
 
   // ---------- chargement ----------
   async function demarrerApp() {
-    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire&order=created_at&limit=1');
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour&order=created_at&limit=1');
     if (!restos || !restos.length) {
       sauverSession(null);
       $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
@@ -418,7 +436,7 @@
   }
 
   async function chargerClients() {
-    clients = await api('/rest/v1/clients?select=id,prenom,email,telephone,tampons,recompenses_obtenues,carte_token,parrain_id,derniere_visite,created_at,consentement_mails&order=created_at.desc') || [];
+    clients = await api('/rest/v1/clients?select=id,prenom,email,telephone,tampons,recompenses_obtenues,carte_token,parrain_id,derniere_visite,created_at,consentement_mails,plat_prefere&order=created_at.desc') || [];
     afficherListe(); chargerStats().catch(() => {});
   }
 
@@ -504,6 +522,7 @@
     const filleuls = clients.filter(x => x.parrain_id === c.id).length;
     const lignes = [
       'Email : ' + c.email,
+      c.plat_prefere ? (resto.question_prefere || 'Préféré') + ' : ' + c.plat_prefere : null,
       'Dernière visite : ' + dateFr(c.derniere_visite) + ' · Inscrit le ' + dateFr(c.created_at),
       'Récompenses obtenues : ' + c.recompenses_obtenues,
       parrain ? 'Parrainé par ' + parrain.prenom : null,
@@ -558,7 +577,7 @@
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase();
     const ul = $('listeClients'); ul.replaceChildren();
-    const liste = clients.filter(c => !q || c.prenom.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || (c.telephone || '').includes(q));
+    const liste = clients.filter(c => !q || c.prenom.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || (c.telephone || '').includes(q) || (c.plat_prefere || '').toLowerCase().includes(q));
     $('aucunClient').classList.toggle('hidden', clients.length > 0);
     liste.forEach(c => {
       const li = document.createElement('li');
@@ -582,14 +601,21 @@
     $('actifInactivite').checked = !!resto.mails_inactivite_actifs;
     $('cadeauAnniv').value = resto.cadeau_anniversaire || '';
     $('actifAnniv').checked = !!resto.mails_anniversaire_actifs;
+    $('offreRetour').value = resto.offre_retour || '';
+    $('tamponsRappel').value = String(resto.tampons_avant_rappel);
+    $('actifProche').checked = !!resto.mails_proche_actifs;
   }
   $('btnReglages').addEventListener('click', async () => {
     const jours = parseInt($('joursInactivite').value, 10);
     const cadeau = $('cadeauAnniv').value.trim();
     if (!(jours >= 14 && jours <= 180)) return msg($('msgReglages'), 'Le délai doit être entre 14 et 180 jours.');
     if (!cadeau) return msg($('msgReglages'), 'Indiquez le cadeau d\'anniversaire.');
+    const rappel = parseInt($('tamponsRappel').value, 10);
+    if (!(rappel >= 1 && rappel <= 5)) return msg($('msgReglages'), 'Le rappel doit être entre 1 et 5 tampons.');
+    const offre = $('offreRetour').value.trim();
     const b = $('btnReglages'); b.disabled = true;
-    const valeurs = { jours_inactivite: jours, mails_inactivite_actifs: $('actifInactivite').checked, cadeau_anniversaire: cadeau, mails_anniversaire_actifs: $('actifAnniv').checked };
+    const valeurs = { jours_inactivite: jours, mails_inactivite_actifs: $('actifInactivite').checked, cadeau_anniversaire: cadeau, mails_anniversaire_actifs: $('actifAnniv').checked,
+      offre_retour: offre || null, tampons_avant_rappel: rappel, mails_proche_actifs: $('actifProche').checked };
     try {
       await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
       Object.assign(resto, valeurs);
@@ -732,6 +758,8 @@
   const BASE_SITE = location.origin + location.pathname.replace(/[^/]*$/, '');
   function remplirResto() {
     $('rNom').value = resto.nom; $('rC1').value = couleurSure(resto.couleur_principale, '#c0392b'); $('rC2').value = couleurSure(resto.couleur_secondaire, '#f5f0e6');
+    $('rPrefereActif').checked = !!resto.prefere_actif; $('rQuestion').value = resto.question_prefere || '';
+    $('rChoix').value = (resto.choix_prefere || []).join('\n');
     $('rTampons').value = String(resto.tampons_requis); $('rBonus').value = String(resto.bonus_parrainage); $('rRecompense').value = resto.recompense;
     logoBlob = null; logoRetire = false; $('rLogo').value = '';
     afficherLogo(resto.logo_url);
@@ -774,6 +802,11 @@
     if (!(tampons >= 3 && tampons <= 30)) return msg($('msgResto'), 'Le nombre de tampons doit être entre 3 et 30.');
     if (!(bonus >= 0 && bonus <= 10)) return msg($('msgResto'), 'Le bonus de parrainage doit être entre 0 et 10.');
     if (!recompense) return msg($('msgResto'), 'Indiquez la récompense.');
+    const question = $('rQuestion').value.trim();
+    if (question.length < 3 || /[<>]/.test(question)) return msg($('msgResto'), 'La question doit faire au moins 3 caractères.');
+    const choix = [...new Set($('rChoix').value.split('\n').map(x => x.trim()).filter(Boolean))];
+    if (choix.length > 40) return msg($('msgResto'), '40 choix maximum.');
+    if (choix.some(x => x.length > 40 || /[<>]/.test(x))) return msg($('msgResto'), 'Chaque choix doit faire 40 caractères maximum.');
     const b = $('btnResto');
     if (tampons !== resto.tampons_requis && b.dataset.confirm !== '1') {
       b.dataset.confirm = '1'; b.textContent = 'Confirmer : passer à ' + tampons + ' tampons pour tous les clients ?';
@@ -782,7 +815,8 @@
     }
     b.dataset.confirm = ''; b.textContent = 'Enregistrement…'; b.disabled = true;
     try {
-      const valeurs = { nom, couleur_principale: couleurSure($('rC1').value, '#c0392b'), couleur_secondaire: couleurSure($('rC2').value, '#f5f0e6'), tampons_requis: tampons, bonus_parrainage: bonus, recompense };
+      const valeurs = { nom, couleur_principale: couleurSure($('rC1').value, '#c0392b'), couleur_secondaire: couleurSure($('rC2').value, '#f5f0e6'), tampons_requis: tampons, bonus_parrainage: bonus, recompense,
+        prefere_actif: $('rPrefereActif').checked, question_prefere: question, choix_prefere: choix };
       if (logoBlob) {
         const chemin = resto.id + '/' + crypto.randomUUID() + '.png';
         const jeton = await jetonValide();
@@ -827,12 +861,20 @@
       [clients.filter(c => c.consentement_mails).length, 'acceptent les mails (total)']
     ];
     const g = $('stats'); g.replaceChildren();
+    const top = {}; clients.forEach(c => { if (c.plat_prefere) top[c.plat_prefere] = (top[c.plat_prefere] || 0) + 1; });
+    const classement = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
     items.forEach(([v, l]) => {
       const d = document.createElement('div'); d.className = 'stat';
       const b = document.createElement('b'); b.textContent = String(v);
       const s = document.createElement('span'); s.textContent = l;
       d.append(b, s); g.appendChild(d);
     });
+    const t = document.createElement('div'); t.className = 'stat'; t.style.gridColumn = '1 / -1';
+    const h = document.createElement('span'); h.textContent = 'Les préférés de vos clients'; h.style.cssText = 'display:block;font-weight:700;color:#1d1d1d;margin-bottom:6px';
+    t.appendChild(h);
+    if (!classement.length) { const v = document.createElement('span'); v.textContent = 'Pas encore de réponse.'; t.appendChild(v); }
+    classement.forEach(([nom, n], i) => { const l = document.createElement('div'); l.style.cssText = 'display:flex;justify-content:space-between;padding:4px 0'; const a = document.createElement('span'); a.textContent = (i + 1) + '. ' + nom; const b2 = document.createElement('b'); b2.style.cssText = 'font-size:1rem;display:inline'; b2.textContent = pluriel(n, 'client'); l.append(a, b2); t.appendChild(l); });
+    g.appendChild(t);
   }
 
   // ---------- démarrage ----------

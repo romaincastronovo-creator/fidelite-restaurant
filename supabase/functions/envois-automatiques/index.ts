@@ -3,6 +3,8 @@
 //  1) campagnes programmées arrivées à échéance (plat à la une, nouveauté…)
 //  2) anniversaires du jour (à partir de 9h, heure de Bruxelles)
 //  3) clients inactifs depuis X jours (réglable par restaurant, envois entre 10h et 19h)
+//  4) clients à X tampons de la récompense (« plus que 2 tampons », entre 10h et 19h)
+// Les mails reprennent le plat préféré du client quand il l'a indiqué.
 // Seuls les clients ayant accepté les mails sont concernés. Chaque mail contient un lien de désinscription.
 // Protégée par le même secret partagé (Vault) que notifier-parrain.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -19,10 +21,11 @@ const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: fal
 type Resto = {
   id: string; nom: string; slug: string; couleur_principale: string; couleur_secondaire: string;
   tampons_requis: number; recompense: string; cadeau_anniversaire: string; jours_inactivite: number;
+  offre_retour: string | null;
 };
 type Dest = {
   envoi_id: number; dest_prenom: string; dest_email: string; dest_tampons: number;
-  dest_carte_token: string; dest_desinscription_token: string;
+  dest_carte_token: string; dest_desinscription_token: string; dest_plat: string | null;
 };
 
 const esc = (s: unknown) =>
@@ -93,7 +96,7 @@ const restos = new Map<string, Resto>();
 async function resto(id: string): Promise<Resto | null> {
   if (restos.has(id)) return restos.get(id)!;
   const { data } = await db.from("restaurants")
-    .select("id, nom, slug, couleur_principale, couleur_secondaire, tampons_requis, recompense, cadeau_anniversaire, jours_inactivite")
+    .select("id, nom, slug, couleur_principale, couleur_secondaire, tampons_requis, recompense, cadeau_anniversaire, jours_inactivite, offre_retour")
     .eq("id", id).single();
   if (data) restos.set(id, data as Resto);
   return (data as Resto) ?? null;
@@ -107,7 +110,7 @@ Deno.serve(async (req) => {
   }
 
   let budget = BUDGET_PAR_PASSAGE;
-  const bilan = { campagnes: 0, anniversaires: 0, inactifs: 0, erreurs: 0 };
+  const bilan = { campagnes: 0, anniversaires: 0, inactifs: 0, proches: 0, erreurs: 0 };
   const traiter = async (dest: Dest, r: Resto, sujet: string, titre: string, corps: string, img?: string | null) => {
     const g = gabarit(r, dest, titre, corps, img);
     const statut = await envoyer(dest, sujet, g.html, g.desinscription);
@@ -144,7 +147,8 @@ Deno.serve(async (req) => {
         if (!r) { await noter(d.envoi_id, "erreur : restaurant introuvable"); continue; }
         const corps = `Toute l'équipe de ${esc(r.nom)} vous souhaite un très joyeux anniversaire ! 🎉<br><br>` +
           `Pour fêter ça, on vous offre : <strong>${esc(r.cadeau_anniversaire)}</strong>.<br>` +
-          `Présentez ce mail ou votre carte lors de votre prochaine visite (valable 30 jours).`;
+          `Présentez ce mail ou votre carte lors de votre prochaine visite (valable 30 jours).` +
+          (d.dest_plat ? `<br><br>Et pourquoi ne pas fêter ça avec votre préféré : <strong>${esc(d.dest_plat)}</strong> ?` : "");
         if (await traiter(d, r, `Joyeux anniversaire ${d.dest_prenom} 🎂 Un cadeau vous attend`, `Joyeux anniversaire ${esc(d.dest_prenom)} ! 🎂`, corps)) bilan.anniversaires++;
       }
     }
@@ -156,9 +160,27 @@ Deno.serve(async (req) => {
       for (const d of (lot ?? []) as (Dest & { resto_id: string })[]) {
         const r = await resto(d.resto_id);
         if (!r) { await noter(d.envoi_id, "erreur : restaurant introuvable"); continue; }
-        const corps = `Ça fait un moment qu'on ne vous a pas vu chez ${esc(r.nom)}… et vous nous manquez !<br><br>` +
-          `Votre carte de fidélité vous attend : chaque visite vous rapproche de <strong>${esc(r.recompense)}</strong>.`;
+        const corps = `Ça fait un moment qu'on ne vous a pas vu chez ${esc(r.nom)}… et vous nous manquez !` +
+          (d.dest_plat ? ` Une petite envie de <strong>${esc(d.dest_plat)}</strong> ?` : "") +
+          (r.offre_retour ? `<br><br>Pour fêter votre retour, on vous offre : <strong>${esc(r.offre_retour)}</strong>. Montrez ce mail en caisse (valable 15 jours).` : "") +
+          `<br><br>Votre carte de fidélité vous attend : chaque visite vous rapproche de <strong>${esc(r.recompense)}</strong>.`;
         if (await traiter(d, r, `${d.dest_prenom}, vous nous manquez chez ${r.nom} !`, `Vous nous manquez, ${esc(d.dest_prenom)} !`, corps)) bilan.inactifs++;
+      }
+    }
+
+    // 4) Plus que X tampons avant la récompense
+    if (budget > 0) {
+      const { data: lot, error } = await db.rpc("reserver_proches", { p_limite: budget });
+      if (error) throw error;
+      for (const d of (lot ?? []) as (Dest & { resto_id: string })[]) {
+        const r = await resto(d.resto_id);
+        if (!r) { await noter(d.envoi_id, "erreur : restaurant introuvable"); continue; }
+        const reste = Math.max(1, r.tampons_requis - d.dest_tampons);
+        const corps = `Votre carte affiche <strong>${d.dest_tampons}/${r.tampons_requis}</strong>. ` +
+          `Encore ${reste} tampon${s(reste)} et <strong>${esc(r.recompense)}</strong> est pour vous !` +
+          (d.dest_plat ? `<br><br>Une petite envie de <strong>${esc(d.dest_plat)}</strong> cette semaine ?` : "") +
+          `<br><br>On vous attend chez ${esc(r.nom)}.`;
+        if (await traiter(d, r, `${d.dest_prenom}, plus que ${reste} tampon${s(reste)} avant ${r.recompense} !`, `Vous y êtes presque, ${esc(d.dest_prenom)} !`, corps)) bilan.proches++;
       }
     }
   } catch (e) {

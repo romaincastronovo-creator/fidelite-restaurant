@@ -126,21 +126,23 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 </style>
 <section class="band" id="mail"><div class="wrap">
   <h2>Des mails qui donnent envie de revenir.</h2>
-  <p class="intro">Ils partent tout seuls : quand un client ne vient plus, le jour de son anniversaire, quand un ami utilise son code, et quand le restaurant met un plat à la une. Chaque mail reprend le prénom du client et l'état de sa carte.</p>
+  <p class="intro">Ils partent tout seuls : quand un client ne vient plus, quand il ne lui manque plus que 2 tampons, le jour de son anniversaire, quand un ami utilise son code, et quand le restaurant met un plat à la une. Chaque mail reprend le prénom du client, son plat préféré (demandé à l'inscription) et l'état de sa carte.</p>
   <div class="two">
     <div class="box">
       <label for="sc">Situation du client</label>
       <select id="sc">
         <option value="absent">Pas venu depuis un moment (délai choisi par le restaurant)</option>
+        <option value="proche">Plus que 2 tampons avant la récompense</option>
         <option value="anniv">C'est son anniversaire</option>
         <option value="parrain">Un ami a utilisé son code</option>
         <option value="nouveau">Plat à la une (écrit par le restaurant)</option>
       </select>
       <div class="row2">
         <div><label for="cn">Prénom</label><input id="cn" value="Sarah"></div>
-        <div><label for="fav">Tampons sur sa carte</label><input id="fav" type="number" min="0" max="10" value="6"></div>
+        <div><label for="pl">Pizza préférée</label><input id="pl" value="4 fromages"></div>
       </div>
-      <p class="small" id="aimsg" style="margin-top:14px">Changez la situation, le prénom ou les tampons : c'est le vrai texte envoyé par le programme.</p>
+      <label for="fav">Tampons sur sa carte</label><input id="fav" type="number" min="0" max="10" value="6">
+      <p class="small" id="aimsg" style="margin-top:14px">Changez la situation, le prénom, le plat ou les tampons : c'est le vrai texte envoyé par le programme. La question (« pizza préférée », « plat préféré »…) est choisie par chaque restaurant.</p>
     </div>
     <div class="mailw" id="mailw" aria-live="polite">
       <div class="mailh">De : <b>Votre restaurant</b><br>Objet : <b id="subj"></b></div>
@@ -213,19 +215,21 @@ drawRef(false);
 
 /* mail */
 const etat=t=>t>=10?'🎉 Votre carte est pleine : votre pizza offerte vous attend !':`Votre carte : ${t}/10 — plus que ${10-t} tampon${10-t>1?'s':''} avant votre pizza offerte.`;
+const envie=p=>p?` Une petite envie de ${p} ?`:'';
 const V={
-  absent:(c,t)=>({objet:`${c}, vous nous manquez chez Votre restaurant !`,banniere:`Vous nous manquez, ${c} !`,corps:`Ça fait un moment qu'on ne vous a pas vu chez Votre restaurant… et vous nous manquez !\n\nVotre carte de fidélité vous attend : chaque visite vous rapproche de votre pizza offerte.\n\n${etat(t)}`,bouton:'Voir ma carte'}),
-  anniv:(c,t)=>({objet:`Joyeux anniversaire ${c} 🎂 Un cadeau vous attend`,banniere:`Joyeux anniversaire ${c} ! 🎂`,corps:`Toute l'équipe de Votre restaurant vous souhaite un très joyeux anniversaire ! 🎉\n\nPour fêter ça, on vous offre : un dessert offert (cadeau choisi par le restaurant).\nPrésentez ce mail ou votre carte lors de votre prochaine visite (valable 30 jours).\n\n${etat(t)}`,bouton:'Voir ma carte'}),
-  parrain:(c,t)=>({objet:`Léa a utilisé votre code de parrainage 🎉`,banniere:`Merci ${c} !`,corps:`Léa vient de rejoindre le programme de fidélité de Votre restaurant avec votre code.\n\nDès sa première visite, vous recevrez 1 tampon bonus sur votre carte.`,bouton:'Voir ma carte'}),
-  nouveau:(c,t)=>({objet:`Nouveau : la pizza truffe 🍕 — Votre restaurant`,banniere:'Nouveau : la pizza truffe 🍕',corps:`Bonjour ${c},\n\nCette semaine, découvrez notre nouvelle pizza à la crème de truffe et champignons frais. Disponible jusqu'à dimanche, en salle et à emporter !\n\n${etat(t)}`,bouton:'Voir ma carte'})
+  absent:(c,t,p)=>({objet:`${c}, vous nous manquez chez Votre restaurant !`,banniere:`Vous nous manquez, ${c} !`,corps:`Ça fait un moment qu'on ne vous a pas vu chez Votre restaurant… et vous nous manquez !${envie(p)}\n\nPour fêter votre retour, on vous offre : la boisson offerte avec votre pizza (offre choisie par le restaurant, facultative). Montrez ce mail en caisse (valable 15 jours).\n\nVotre carte de fidélité vous attend : chaque visite vous rapproche de votre pizza offerte.\n\n${etat(t)}`,bouton:'Voir ma carte'}),
+  proche:(c,t,p)=>{const r=Math.max(1,10-Math.min(t,9));return {objet:`${c}, plus que ${r} tampon${r>1?'s':''} avant votre pizza offerte !`,banniere:`Vous y êtes presque, ${c} !`,corps:`Votre carte affiche ${10-r}/10. Encore ${r} tampon${r>1?'s':''} et votre pizza offerte est pour vous !${p?`\n\nUne petite envie de ${p} cette semaine ?`:''}\n\nOn vous attend chez Votre restaurant.`,bouton:'Voir ma carte'}},
+  anniv:(c,t,p)=>({objet:`Joyeux anniversaire ${c} 🎂 Un cadeau vous attend`,banniere:`Joyeux anniversaire ${c} ! 🎂`,corps:`Toute l'équipe de Votre restaurant vous souhaite un très joyeux anniversaire ! 🎉\n\nPour fêter ça, on vous offre : un dessert offert (cadeau choisi par le restaurant).\nPrésentez ce mail ou votre carte lors de votre prochaine visite (valable 30 jours).${p?`\n\nEt pourquoi ne pas fêter ça avec votre préféré : ${p} ?`:''}\n\n${etat(t)}`,bouton:'Voir ma carte'}),
+  parrain:(c,t,p)=>({objet:`Léa a utilisé votre code de parrainage 🎉`,banniere:`Merci ${c} !`,corps:`Léa vient de rejoindre le programme de fidélité de Votre restaurant avec votre code.\n\nDès sa première visite, vous recevrez 1 tampon bonus sur votre carte.`,bouton:'Voir ma carte'}),
+  nouveau:(c,t,p)=>({objet:`Nouveau : la pizza truffe 🍕 — Votre restaurant`,banniere:'Nouveau : la pizza truffe 🍕',corps:`Bonjour ${c},\n\nCette semaine, découvrez notre nouvelle pizza à la crème de truffe et champignons frais. Disponible jusqu'à dimanche, en salle et à emporter !\n\n(Texte, photo et date d'envoi choisis par le restaurant.)\n\n${etat(t)}`,bouton:'Voir ma carte'})
 };
 function showMail(m){
   $('subj').textContent=m.objet;$('ban').textContent=m.banniere;
   $('body').innerHTML=m.corps.split(/\n{2,}/).map(p=>`<p>${esc(p)}</p>`).join('');
   $('cta').textContent=m.bouton;
 }
-const render=()=>{const t=Math.max(0,Math.min(10,parseInt($('fav').value,10)||0));showMail(V[$('sc').value]($('cn').value.trim()||'Sarah',t))};
-['sc','cn','fav'].forEach(id=>$(id).addEventListener('input',render));
+const render=()=>{const sc=$('sc').value;if(sc==='proche'&&(parseInt($('fav').value,10)||0)<8)$('fav').value='8';const t=Math.max(0,Math.min(10,parseInt($('fav').value,10)||0));showMail(V[sc]($('cn').value.trim()||'Sarah',t,$('pl').value.trim()))};
+['sc','cn','fav','pl'].forEach(id=>$(id).addEventListener('input',render));
 render();
 
 /* patron */
