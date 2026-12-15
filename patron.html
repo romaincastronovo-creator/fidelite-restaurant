@@ -48,8 +48,9 @@
   .statut { font-size: .8rem; font-weight: 700; padding: 4px 8px; border-radius: 99px; background: #eee; white-space: nowrap; }
   .statut.programmee { background: #e8f0ff; color: #1d4ed8; } .statut.envoyee { background: #e7f6ec; color: #1b7f3a; }
   .statut.en_cours { background: #fff6dd; color: #9a6b00; } .statut.annulee { background: #f3f3f3; color: #888; }
-  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: #e7e7ea; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
-  .tabs button { background: transparent; color: #444; padding: 10px 2px; font-size: .88rem; }
+  .tabs { display: flex; gap: 6px; background: #e7e7ea; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
+  .tabs button { flex: 1; background: transparent; color: #444; padding: 10px 2px; font-size: .88rem; }
+  button.danger { background: #b00020; color: #fff; }
   .tabs button.on { background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
   .scan-btn { width: 100%; padding: 28px; font-size: 1.2rem; border-radius: 18px; }
   video { width: 100%; border-radius: 14px; background: #000; aspect-ratio: 1; object-fit: cover; }
@@ -123,9 +124,9 @@
     <div class="tabs" role="tablist">
       <button class="on" data-onglet="ongletScan">Scan</button>
       <button data-onglet="ongletClients">Clients</button>
-      <button data-onglet="ongletMails">Mails</button>
-      <button data-onglet="ongletStats">Stats</button>
-      <button data-onglet="ongletResto">Resto</button>
+      <button data-onglet="ongletMails" class="patron-seul">Mails</button>
+      <button data-onglet="ongletStats" class="patron-seul">Stats</button>
+      <button data-onglet="ongletResto" class="patron-seul">Resto</button>
     </div>
 
     <!-- Fiche client (après scan ou clic) -->
@@ -148,6 +149,11 @@
         <button class="ghost" id="btnFermer">Fermer</button>
       </div>
       <div class="msg" id="fMsg"></div>
+      <div style="border-top:1px solid #eee;margin-top:14px;padding-top:10px">
+        <div class="meta" id="fDerniere"></div>
+        <button class="grey hidden" id="btnAnnuler" style="width:100%;margin-top:8px">↩︎ Annuler la dernière action</button>
+        <button class="danger patron-seul" id="btnSupprimerClient" style="width:100%;margin-top:8px;padding:10px;font-size:.9rem">Supprimer ce client</button>
+      </div>
     </section>
 
     <!-- Onglet scanner -->
@@ -167,6 +173,7 @@
     <div id="ongletClients" class="hidden">
       <div class="card">
         <input type="search" id="recherche" placeholder="Rechercher un prénom, un email, un plat…" autocomplete="off">
+        <button class="ghost patron-seul" id="btnExport" style="width:100%;margin-top:10px">⬇︎ Exporter les clients (Excel)</button>
         <ul class="list" id="listeClients"></ul>
         <p class="meta center hidden" id="aucunClient">Aucun client pour l'instant.</p>
       </div>
@@ -208,6 +215,13 @@
         <p class="meta" style="margin:0">Les mails « plat à la une » programmés ou envoyés. Un envoi pas encore parti peut être annulé.</p>
         <ul class="list" id="listeCampagnes"></ul>
         <p class="meta center hidden" id="aucuneCampagne">Aucun plat mis à la une pour l'instant.</p>
+      </div>
+
+      <div class="card">
+        <h2>Derniers mails envoyés</h2>
+        <p class="meta" style="margin:0">Les 40 derniers mails automatiques et de parrainage, avec leur résultat.</p>
+        <ul class="list" id="listeEnvois"></ul>
+        <p class="meta center hidden" id="aucunEnvoi">Aucun mail envoyé pour l'instant.</p>
       </div>
     </div>
 
@@ -258,6 +272,18 @@
       </div>
 
       <div class="card">
+        <h2>Mon équipe</h2>
+        <p class="meta" style="margin:0">Les serveurs se connectent sur cette même page. Ils peuvent scanner, tamponner, valider une récompense et annuler une erreur, mais ne voient ni les mails, ni les statistiques, ni les réglages.</p>
+        <ul class="list" id="listeEquipe"></ul>
+        <label for="sEmail">Email du serveur</label>
+        <input type="email" id="sEmail" autocomplete="off">
+        <label for="sMdp">Mot de passe (10 caractères min.)</label>
+        <input type="text" id="sMdp" autocomplete="off">
+        <button class="full" id="btnServeur">Ajouter ce serveur</button>
+        <div class="msg" id="msgEquipe"></div>
+      </div>
+
+      <div class="card">
         <h2>Affiche pour le comptoir</h2>
         <p class="meta" style="margin:0">Une affiche A4 avec un QR code : vos clients le scannent avec leur téléphone pour créer leur carte.</p>
         <button class="full" id="btnAffiche">Ouvrir l'affiche à imprimer</button>
@@ -290,6 +316,11 @@
   const $ = (id) => document.getElementById(id);
 
   let session = null;
+  let estPatron = false;
+  // identifiant du compte connecté (lu dans le jeton de session)
+  function monId() {
+    try { const p = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p)))).sub; } catch { return null; }
+  }
   let resto = null;
   let clients = [];
   let ficheToken = null;
@@ -413,20 +444,22 @@
 
   // ---------- chargement ----------
   async function demarrerApp() {
-    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour&order=created_at&limit=1');
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour,mails_parrainage_actifs,owner_id&order=created_at&limit=1');
     if (!restos || !restos.length) {
       sauverSession(null);
       $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
       return msg($('msgLogin'), "Ce compte n'est relié à aucun restaurant. Contactez votre administrateur.");
     }
     resto = restos[0];
+    estPatron = resto.owner_id === monId();
+    document.querySelectorAll('.patron-seul').forEach(e => e.classList.toggle('hidden', !estPatron));
     document.documentElement.style.setProperty('--c1', couleurSure(resto.couleur_principale, '#c0392b'));
     document.documentElement.style.setProperty('--c2', couleurSure(resto.couleur_secondaire, '#f5f0e6'));
     $('restoNom').textContent = resto.nom;
     $('restoRegle').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
     document.title = resto.nom + ' — Espace patron';
     $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
-    remplirReglages();
+    if (estPatron) remplirReglages();
     await chargerClients();
     if (carteEnAttente) { const t = carteEnAttente; carteEnAttente = null; ouvrirFiche(t); }
   }
@@ -442,8 +475,8 @@
     ['ongletScan', 'ongletClients', 'ongletMails', 'ongletStats', 'ongletResto'].forEach(id => $(id).classList.toggle('hidden', id !== b.dataset.onglet));
     if (b.dataset.onglet !== 'ongletScan') arreterScan();
     if (b.dataset.onglet === 'ongletStats') chargerStats().catch(() => {});
-    if (b.dataset.onglet === 'ongletResto') remplirResto();
-    if (b.dataset.onglet === 'ongletMails') { majDestinataires(); chargerCampagnes().catch(e => msg($('msgCampagne'), e.message)); }
+    if (b.dataset.onglet === 'ongletResto') { remplirResto(); chargerEquipe(); }
+    if (b.dataset.onglet === 'ongletMails') { chargerEnvois().catch(() => {}); majDestinataires(); chargerCampagnes().catch(e => msg($('msgCampagne'), e.message)); }
   }));
 
   // ---------- scanner ----------
@@ -499,8 +532,22 @@
     afficherFiche(c);
   }
 
+  let ficheClientId = null;
+  async function chargerDerniere() {
+    $('fDerniere').textContent = ''; $('btnAnnuler').classList.add('hidden');
+    if (!ficheClientId) return;
+    try {
+      const l = await api('/rest/v1/mouvements?select=type,quantite,created_at&client_id=eq.' + ficheClientId + '&type=in.(tampon,recompense)&order=id.desc&limit=1');
+      const d = l && l[0]; if (!d) return;
+      const min = Math.round((Date.now() - new Date(d.created_at)) / 60000);
+      const quand = min < 1 ? 'à l\'instant' : min < 60 ? 'il y a ' + min + ' min' : min < 1440 ? 'il y a ' + Math.round(min / 60) + ' h' : 'le ' + dateFr(d.created_at);
+      $('fDerniere').textContent = 'Dernière action : ' + (d.type === 'tampon' ? '+' + pluriel(d.quantite, 'tampon') : 'récompense validée') + ', ' + quand + '.';
+      $('btnAnnuler').classList.toggle('hidden', min >= 1440);
+    } catch {}
+  }
   function afficherFiche(c) {
-    ficheToken = c.carte_token; qte = 1; $('qte').textContent = '1';
+    ficheToken = c.carte_token; ficheClientId = c.id; qte = 1; $('qte').textContent = '1';
+    chargerDerniere();
     $('fMsg').textContent = '';
     $('fNom').textContent = c.prenom;
     rafraichirFiche(c);
@@ -543,6 +590,7 @@
       await chargerClients();
       const c = clients.find(x => x.carte_token === ficheToken);
       if (c) rafraichirFiche(c);
+      chargerDerniere();
       msg($('fMsg'), '✓ ' + pluriel(qte, 'tampon') + ' ajouté' + (qte > 1 ? 's' : '') + ' à ' + r.prenom + (r.recompense_disponible ? ' — récompense disponible !' : '.'), true);
       majQte(1);
     } catch (e) { msg($('fMsg'), e.message); }
@@ -562,7 +610,34 @@
       await chargerClients();
       const c = clients.find(x => x.carte_token === ficheToken);
       if (c) rafraichirFiche(c);
+      chargerDerniere();
       msg($('fMsg'), '🎉 Récompense validée pour ' + r.prenom + '. Il lui reste ' + pluriel(r.tampons, 'tampon') + '.', true);
+    } catch (e) { msg($('fMsg'), e.message); }
+    finally { b.disabled = false; }
+  });
+
+  $('btnAnnuler').addEventListener('click', async () => {
+    const b = $('btnAnnuler');
+    if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Confirmer l\'annulation ?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '↩︎ Annuler la dernière action'; }, 5000); return; }
+    b.dataset.confirm = ''; b.textContent = '↩︎ Annuler la dernière action'; b.disabled = true;
+    try {
+      const t = await rpc('annuler_derniere_action', { p_token: ficheToken });
+      await chargerClients();
+      const c = clients.find(x => x.carte_token === ficheToken); if (c) rafraichirFiche(c);
+      await chargerDerniere();
+      msg($('fMsg'), '↩︎ ' + t + '.', true);
+    } catch (e) { msg($('fMsg'), e.message); }
+    finally { b.disabled = false; }
+  });
+  $('btnSupprimerClient').addEventListener('click', async () => {
+    const b = $('btnSupprimerClient');
+    if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Confirmer : supprimer définitivement ce client et ses tampons ?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = 'Supprimer ce client'; }, 6000); return; }
+    b.dataset.confirm = ''; b.textContent = 'Supprimer ce client'; b.disabled = true;
+    try {
+      await rpc('supprimer_client', { p_token: ficheToken });
+      $('fiche').classList.add('hidden'); ficheToken = null; ficheClientId = null;
+      await chargerClients();
+      msg($('msgScan'), 'Client supprimé.', true);
     } catch (e) { msg($('fMsg'), e.message); }
     finally { b.disabled = false; }
   });
@@ -590,6 +665,18 @@
     });
   }
   $('recherche').addEventListener('input', afficherListe);
+
+  // Export : fichier CSV (séparateur « ; » et encodage pour Excel en français)
+  $('btnExport').addEventListener('click', () => {
+    const col = ['Prénom', 'Email', 'Téléphone', 'Tampons', 'Récompenses obtenues', resto.question_prefere || 'Préféré', 'Accepte les mails', 'Parrainé par', 'Inscrit le', 'Dernière visite'];
+    const cel = (v) => { let t = v == null ? '' : String(v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const lignes = [col.map(cel).join(';')].concat(clients.map(c => [c.prenom, c.email, c.telephone, c.tampons, c.recompenses_obtenues, c.plat_prefere,
+      c.consentement_mails ? 'oui' : 'non', (clients.find(x => x.id === c.parrain_id) || {}).prenom, dateFr(c.created_at), c.derniere_visite ? dateFr(c.derniere_visite) : ''].map(cel).join(';')));
+    const blob = new Blob(['\ufeff' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'clients-' + resto.slug + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
 
   // ---------- mails automatiques : réglages + textes modifiables ----------
   const TYPES_MAILS = [
@@ -1076,6 +1163,69 @@
     try { await navigator.clipboard.writeText($('lienInscription').value); msg($('msgAffiche'), 'Lien copié.', true); }
     catch { $('lienInscription').select(); msg($('msgAffiche'), 'Sélectionnez et copiez le lien.', true); }
   });
+
+  // ---------- équipe ----------
+  async function comptes(corps) {
+    const r = await fetch(SUPABASE_URL + '/functions/v1/admin-comptes', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jetonValide() }, body: JSON.stringify(Object.assign({ restaurant_id: resto.id }, corps)), credentials: 'omit' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.message || 'Erreur');
+    return d;
+  }
+  async function chargerEquipe() {
+    const ul = $('listeEquipe'); ul.replaceChildren();
+    try {
+      const d = await comptes({ action: 'equipe' });
+      if (!d.equipe.length) { const li = document.createElement('li'); li.style.cursor = 'default'; li.textContent = 'Aucun serveur pour l\'instant.'; ul.appendChild(li); }
+      d.equipe.forEach(s => {
+        const li = document.createElement('li'); li.style.cssText = 'cursor:default;flex-wrap:wrap';
+        const nom = document.createElement('span'); nom.textContent = s.email; nom.style.overflowWrap = 'anywhere';
+        const zone = document.createElement('div'); zone.style.cssText = 'display:flex;gap:6px';
+        const bm = document.createElement('button'); bm.className = 'grey'; bm.style.cssText = 'padding:6px 10px;font-size:.8rem'; bm.textContent = 'Mot de passe';
+        bm.addEventListener('click', async () => {
+          const n = prompt('Nouveau mot de passe pour ' + s.email + ' (10 caractères min.)'); if (!n) return;
+          try { const r = await comptes({ action: 'mot_de_passe', user_id: s.user_id, mot_de_passe: n }); msg($('msgEquipe'), r.message, true); } catch (e) { msg($('msgEquipe'), e.message); }
+        });
+        const br = document.createElement('button'); br.className = 'danger'; br.style.cssText = 'padding:6px 10px;font-size:.8rem'; br.textContent = 'Retirer';
+        br.addEventListener('click', async () => {
+          if (br.dataset.confirm !== '1') { br.dataset.confirm = '1'; br.textContent = 'Sûr ?'; return; }
+          try { const r = await comptes({ action: 'retirer_serveur', user_id: s.user_id }); msg($('msgEquipe'), r.message, true); chargerEquipe(); } catch (e) { msg($('msgEquipe'), e.message); }
+        });
+        zone.append(bm, br); li.append(nom, zone); ul.appendChild(li);
+      });
+    } catch (e) { msg($('msgEquipe'), e.message); }
+  }
+  $('btnServeur').addEventListener('click', async () => {
+    const b = $('btnServeur'); b.disabled = true;
+    try { const r = await comptes({ action: 'creer_serveur', email: $('sEmail').value.trim(), mot_de_passe: $('sMdp').value }); $('sEmail').value = ''; $('sMdp').value = ''; msg($('msgEquipe'), r.message, true); chargerEquipe(); }
+    catch (e) { msg($('msgEquipe'), e.message); }
+    finally { b.disabled = false; }
+  });
+
+  // ---------- suivi des mails ----------
+  const NOMS_MAILS = { inactivite: '« Vous nous manquez »', proche: '« Plus que X tampons »', anniversaire: 'Anniversaire', campagne: 'Plat à la une', inscription: 'Parrainage : ami inscrit', parrainage: 'Parrainage : bonus arrivé' };
+  async function chargerEnvois() {
+    const [a, b] = await Promise.all([
+      api('/rest/v1/envois_mails?select=type,statut,created_at,clients(prenom)&order=id.desc&limit=40'),
+      api('/rest/v1/mouvements?select=type,mail_statut,created_at,clients(prenom)&mail_statut=not.is.null&order=id.desc&limit=40')
+    ]);
+    const tous = (a || []).map(x => ({ type: x.type, statut: x.statut, date: x.created_at, prenom: x.clients && x.clients.prenom }))
+      .concat((b || []).map(x => ({ type: x.type, statut: x.mail_statut, date: x.created_at, prenom: x.clients && x.clients.prenom })))
+      .sort((x, y) => new Date(y.date) - new Date(x.date)).slice(0, 40);
+    const ul = $('listeEnvois'); ul.replaceChildren();
+    $('aucunEnvoi').classList.toggle('hidden', tous.length > 0);
+    tous.forEach(e => {
+      const ok = e.statut === 'envoyé', ignore = /^ignoré/.test(e.statut || '');
+      const li = document.createElement('li'); li.style.cursor = 'default';
+      const g = document.createElement('div');
+      const n = document.createElement('div'); n.className = 'nom'; n.textContent = (NOMS_MAILS[e.type] || e.type) + (e.prenom ? ' → ' + e.prenom : '');
+      const s2 = document.createElement('div'); s2.className = 'sous';
+      s2.textContent = new Date(e.date).toLocaleString('fr-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (ok || !e.statut ? '' : ' · ' + e.statut.replace(/^erreur Resend 403.*own email address.*$/i, 'refusé : mode test (pas de nom de domaine)').slice(0, 90));
+      g.append(n, s2);
+      const st = document.createElement('span'); st.className = 'statut ' + (ok ? 'envoyee' : ignore ? 'annulee' : 'en_cours');
+      st.textContent = ok ? 'Envoyé' : ignore ? 'Ignoré' : 'Erreur';
+      li.append(g, st); ul.appendChild(li);
+    });
+  }
 
   // ---------- stats ----------
   async function chargerStats() {

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Administration — Programme fidélité</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #eef0f3; color: #1d1d1d; }
+  main { max-width: 820px; margin: 0 auto; padding: 16px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .hidden { display: none !important; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 14px; }
+  h1 { margin: 0; font-size: 1.4rem; } h2 { margin: 0 0 10px; font-size: 1.15rem; } h3 { margin: 14px 0 6px; font-size: 1rem; }
+  label { display: block; font-size: .9rem; margin: 12px 0 5px; font-weight: 500; }
+  input { width: 100%; padding: 12px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; }
+  input[type=color] { height: 46px; padding: 4px; }
+  button { padding: 12px 14px; border: 0; border-radius: 12px; background: #1d1d1d; color: #fff; font-size: .95rem; font-weight: 600; cursor: pointer; }
+  button.full { width: 100%; margin-top: 14px; }
+  button.ghost { background: transparent; color: #1d1d1d; border: 1.5px solid #1d1d1d; }
+  button.grey { background: #eee; color: #333; }
+  button.danger { background: #b00020; }
+  button.petit { padding: 8px 11px; font-size: .85rem; }
+  button:disabled { opacity: .5; }
+  .msg { margin-top: 10px; font-size: .95rem; min-height: 1.2em; white-space: pre-wrap; }
+  .err { color: #b00020; } .ok { color: #1b7f3a; }
+  .meta { color: #666; font-size: .9rem; line-height: 1.5; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .resto { border: 1px solid #e5e5e5; border-radius: 16px; padding: 14px; margin-top: 12px; }
+  .resto-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .badge { font-size: .8rem; font-weight: 700; padding: 4px 9px; border-radius: 99px; white-space: nowrap; }
+  .badge.on { background: #e7f6ec; color: #1b7f3a; } .badge.off { background: #f3f3f3; color: #888; }
+  .chiffres { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0; font-size: .9rem; color: #444; }
+  .chiffres b { font-size: 1.05rem; color: #1d1d1d; }
+  .boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  details { border-top: 1px solid #eee; margin-top: 12px; padding-top: 4px; }
+  summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+  .ligne { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: .9rem; overflow-wrap: anywhere; }
+  .explique p { margin: 6px 0; }
+  code { background: #f3f3f3; padding: 1px 5px; border-radius: 5px; font-size: .85em; }
+</style>
+</head>
+<body>
+<main>
+  <section id="vueLogin" class="hidden">
+    <div class="card" style="max-width:420px;margin:40px auto">
+      <h1>Administration</h1>
+      <p class="meta" style="margin:6px 0 0">Réservé à l'administrateur du programme.</p>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username">
+      <label for="loginMdp">Mot de passe</label>
+      <input id="loginMdp" type="password" autocomplete="current-password">
+      <button class="full" id="btnLogin">Se connecter</button>
+      <div class="msg" id="msgLogin"></div>
+    </div>
+  </section>
+
+  <section id="vueApp" class="hidden">
+    <div class="top">
+      <div><h1>Administration</h1><small class="meta" id="moiEmail"></small></div>
+      <button class="grey petit" id="btnLogout">Déconnexion</button>
+    </div>
+
+    <div class="card explique">
+      <details>
+        <summary>Comment fonctionne cette page (ce que je fais, comment, pourquoi)</summary>
+        <p><b>Ce qu'elle fait :</b> créer un restaurant (son lien <code>carte.html?r=…</code>, ses couleurs, sa récompense), lui donner un compte patron, gérer ses serveurs, le désactiver, ou effacer ses clients (remise à zéro après une démo).</p>
+        <p><b>Comment :</b> la page parle à la base Supabase. Les actions sur les restaurants passent par des fonctions de la base (<code>admin_creer_restaurant</code>, <code>admin_vider_clients</code>…) qui vérifient d'abord que vous êtes administrateur (table <code>admins</code>). Créer un compte (patron ou serveur) passe par la fonction serveur <code>admin-comptes</code>, car cela demande la clé secrète de Supabase, qui ne doit jamais être dans une page web.</p>
+        <p><b>Pourquoi :</b> sans cette page, il fallait que je crée chaque restaurant à la main dans la base. Maintenant, ajouter un restaurant prend 2 minutes et ne casse rien chez les autres : chaque restaurant ne voit que ses propres clients.</p>
+        <p><b>Sur mesure :</b> si un restaurateur veut quelque chose de spécial (autre récompense, autre fonctionnement), notez son cahier des charges et demandez-le moi : je modifie le programme pour tous ou seulement pour lui.</p>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Nouveau restaurant</h2>
+      <div class="grid">
+        <div><label for="nNom">Nom</label><input id="nNom" maxlength="80" placeholder="Ex. Civico 290"></div>
+        <div><label for="nSlug">Lien (minuscules, tirets)</label><input id="nSlug" maxlength="40" placeholder="civico-290"></div>
+      </div>
+      <div class="grid">
+        <div><label for="nRecompense">Récompense</label><input id="nRecompense" maxlength="120" value="Une pizza offerte"></div>
+        <div><label for="nTampons">Tampons pour la récompense</label><input id="nTampons" type="number" min="3" max="30" value="10"></div>
+      </div>
+      <div class="grid">
+        <div><label for="nC1">Couleur principale</label><input id="nC1" type="color" value="#c0392b"></div>
+        <div><label for="nC2">Couleur de fond</label><input id="nC2" type="color" value="#f5f0e6"></div>
+      </div>
+      <h3>Compte du patron <span class="meta" style="font-weight:400">(facultatif, faisable plus tard)</span></h3>
+      <div class="grid">
+        <div><label for="nEmail">Email du patron</label><input id="nEmail" type="email" autocomplete="off"></div>
+        <div><label for="nMdp">Mot de passe (10 caractères min.)</label><input id="nMdp" type="text" autocomplete="off"></div>
+      </div>
+      <p class="meta">Le patron se connecte ensuite sur <code>patron.html</code>. Donnez-lui son mot de passe en main propre ; il pourra le changer via « Mot de passe oublié » une fois le nom de domaine en place.</p>
+      <button class="full" id="btnCreer">Créer le restaurant</button>
+      <div class="msg" id="msgCreer"></div>
+    </div>
+
+    <div class="card">
+      <h2>Restaurants</h2>
+      <div class="msg" id="msgListe"></div>
+      <div id="listeRestos"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+  const CLE_SESSION = 'fidelite_admin_session';
+  const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
+  const $ = (id) => document.getElementById(id);
+  let session = null;
+
+  // ---------- session (même principe que l'espace patron) ----------
+  const charger = () => { try { return JSON.parse(localStorage.getItem(CLE_SESSION) || 'null'); } catch { return null; } };
+  const sauver = (s) => { session = s; try { s ? localStorage.setItem(CLE_SESSION, JSON.stringify(s)) : localStorage.removeItem(CLE_SESSION); } catch {} };
+  async function auth(chemin, corps) {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/' + chemin, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify(corps), credentials: 'omit' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error_description || d.msg || 'Connexion impossible');
+    return { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (d.expires_in || 3600), email: d.user && d.user.email };
+  }
+  async function jeton() {
+    if (!session) throw new Error('Non connecté');
+    if (session.expires_at - 60 < Date.now() / 1000) {
+      try { const e = session.email; sauver(Object.assign(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }), { email: e })); }
+      catch { deconnecter(); throw new Error('Session expirée'); }
+    }
+    return session.access_token;
+  }
+  async function rpc(f, corps) {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + f, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jeton() }, body: JSON.stringify(corps || {}), credentials: 'omit', cache: 'no-store' });
+    const d = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((d && (d.message || d.msg)) || 'Erreur');
+    return d;
+  }
+  async function comptes(corps) {
+    const r = await fetch(SUPABASE_URL + '/functions/v1/admin-comptes', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jeton() }, body: JSON.stringify(corps), credentials: 'omit' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.message || 'Erreur');
+    return d;
+  }
+  const msg = (el, t, ok) => { el.textContent = t; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const el = (tag, props, enfants) => { const e = document.createElement(tag); Object.entries(props || {}).forEach(([k, v]) => { if (k === 'style') e.style.cssText = v; else if (k === 'text') e.textContent = v; else e[k] = v; }); (enfants || []).forEach(c => c && e.appendChild(c)); return e; };
+  // bouton à double confirmation
+  function confirmer(b, texte, action) {
+    const initial = b.textContent;
+    b.addEventListener('click', async () => {
+      if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = texte; setTimeout(() => { b.dataset.c = ''; b.textContent = initial; }, 5000); return; }
+      b.dataset.c = ''; b.textContent = initial; b.disabled = true;
+      try { await action(); } finally { b.disabled = false; }
+    });
+  }
+
+  // ---------- connexion ----------
+  $('btnLogin').addEventListener('click', async () => {
+    const b = $('btnLogin'); b.disabled = true;
+    try { sauver(await auth('token?grant_type=password', { email: $('loginEmail').value.trim(), password: $('loginMdp').value })); $('loginMdp').value = ''; await demarrer(); }
+    catch (e) { msg($('msgLogin'), e.message === 'Invalid login credentials' ? 'Email ou mot de passe incorrect.' : e.message); }
+    finally { b.disabled = false; }
+  });
+  $('loginMdp').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+  function deconnecter() { sauver(null); $('vueApp').classList.add('hidden'); $('vueLogin').classList.remove('hidden'); }
+  $('btnLogout').addEventListener('click', deconnecter);
+
+  async function demarrer() {
+    if (!(await rpc('est_admin'))) { sauver(null); $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden'); return msg($('msgLogin'), 'Ce compte n\'est pas administrateur.'); }
+    $('moiEmail').textContent = session.email || '';
+    $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
+    await chargerRestos();
+  }
+
+  // ---------- création ----------
+  const versSlug = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  $('nNom').addEventListener('input', () => { if (!$('nSlug').dataset.touche) $('nSlug').value = versSlug($('nNom').value); });
+  $('nSlug').addEventListener('input', () => { $('nSlug').dataset.touche = '1'; });
+  $('btnCreer').addEventListener('click', async () => {
+    const m = $('msgCreer'), b = $('btnCreer');
+    const nom = $('nNom').value.trim(), slug = versSlug($('nSlug').value), email = $('nEmail').value.trim(), mdp = $('nMdp').value;
+    if (!nom) return msg(m, 'Indiquez le nom.');
+    if (slug.length < 3) return msg(m, 'Le lien doit faire au moins 3 caractères.');
+    if (email && mdp.length < 10) return msg(m, 'Mot de passe du patron : 10 caractères minimum.');
+    b.disabled = true;
+    try {
+      const id = await rpc('admin_creer_restaurant', { p_nom: nom, p_slug: slug, p_recompense: $('nRecompense').value.trim(), p_tampons: parseInt($('nTampons').value, 10) || 10, p_couleur_principale: $('nC1').value, p_couleur_secondaire: $('nC2').value });
+      let texte = 'Restaurant créé.\nLien client : ' + BASE + 'carte.html?r=' + slug;
+      if (email) { const r = await comptes({ action: 'creer_patron', restaurant_id: id, email, mot_de_passe: mdp }); texte += '\n' + r.message + ' (' + email + ').'; }
+      msg(m, texte, true);
+      ['nNom', 'nSlug', 'nEmail', 'nMdp'].forEach(i => { $(i).value = ''; }); delete $('nSlug').dataset.touche;
+      await chargerRestos();
+    } catch (e) { msg(m, e.message); }
+    finally { b.disabled = false; }
+  });
+
+  // ---------- liste ----------
+  async function chargerRestos() {
+    const liste = await rpc('admin_restaurants') || [];
+    const zone = $('listeRestos'); zone.replaceChildren();
+    if (!liste.length) zone.appendChild(el('p', { className: 'meta', text: 'Aucun restaurant.' }));
+    liste.forEach(r => zone.appendChild(carteResto(r)));
+  }
+
+  function carteResto(r) {
+    const lien = BASE + 'carte.html?r=' + encodeURIComponent(r.slug);
+    const boite = el('div', { className: 'resto' });
+    boite.appendChild(el('div', { className: 'resto-head' }, [
+      el('div', {}, [el('strong', { text: r.nom }), el('div', { className: 'meta', text: lien })]),
+      el('span', { className: 'badge ' + (r.actif ? 'on' : 'off'), text: r.actif ? 'Actif' : 'Désactivé' })
+    ]));
+    boite.appendChild(el('div', { className: 'chiffres' }, [
+      el('span', {}, [el('b', { text: String(r.nb_clients) }), document.createTextNode(' clients')]),
+      el('span', {}, [el('b', { text: String(r.nb_visites_30j) }), document.createTextNode(' visites (30 j)')]),
+      el('span', {}, [el('b', { text: String(r.nb_serveurs) }), document.createTextNode(' serveur(s)')])
+    ]));
+    boite.appendChild(el('div', { className: 'meta', text: 'Patron : ' + (r.patron_email || 'aucun compte') }));
+    const ouvrir = (url) => () => window.open(url, '_blank', 'noopener');
+    const b1 = el('button', { className: 'grey petit', text: 'Page client' }); b1.addEventListener('click', ouvrir(lien));
+    const b2 = el('button', { className: 'grey petit', text: 'Affiche' }); b2.addEventListener('click', ouvrir(BASE + 'affiche.html?r=' + encodeURIComponent(r.slug)));
+    const b3 = el('button', { className: 'grey petit', text: r.actif ? 'Désactiver' : 'Réactiver' });
+    confirmer(b3, r.actif ? 'Confirmer : désactiver ?' : 'Confirmer : réactiver ?', async () => { try { await rpc('admin_activer_restaurant', { p_id: r.id, p_actif: !r.actif }); await chargerRestos(); msg($('msgListe'), r.nom + (r.actif ? ' désactivé : sa page client ne s\'ouvre plus et aucun mail ne part.' : ' réactivé.'), true); } catch (e) { msg($('msgListe'), e.message); } });
+    boite.appendChild(el('div', { className: 'boutons' }, [b1, b2, b3]));
+
+    // --- patron ---
+    const msgP = el('div', { className: 'msg' });
+    const eP = el('input', { type: 'email', placeholder: 'Email du patron', autocomplete: 'off' });
+    const mP = el('input', { type: 'text', placeholder: 'Mot de passe (si nouveau compte)', autocomplete: 'off', style: 'margin-top:8px' });
+    const bP = el('button', { className: 'petit', text: 'Créer / relier le compte patron', style: 'margin-top:8px' });
+    bP.addEventListener('click', async () => { bP.disabled = true; try { const d = await comptes({ action: 'creer_patron', restaurant_id: r.id, email: eP.value.trim(), mot_de_passe: mP.value }); await chargerRestos(); msg($('msgListe'), r.nom + ' : ' + d.message + '.', true); } catch (e) { msg(msgP, e.message); } finally { bP.disabled = false; } });
+    const nP = el('input', { type: 'text', placeholder: 'Nouveau mot de passe du patron', autocomplete: 'off', style: 'margin-top:8px' });
+    const bNP = el('button', { className: 'grey petit', text: 'Changer son mot de passe', style: 'margin-top:8px' });
+    bNP.addEventListener('click', async () => { bNP.disabled = true; try { const d = await comptes({ action: 'mot_de_passe', restaurant_id: r.id, cible: 'patron', mot_de_passe: nP.value }); nP.value = ''; msg(msgP, d.message, true); } catch (e) { msg(msgP, e.message); } finally { bNP.disabled = false; } });
+    boite.appendChild(el('details', {}, [el('summary', { text: 'Compte patron' }), eP, mP, bP, r.patron_email ? nP : null, r.patron_email ? bNP : null, msgP]));
+
+    // --- équipe ---
+    const listeE = el('div'); const msgE = el('div', { className: 'msg' });
+    const eS = el('input', { type: 'email', placeholder: 'Email du serveur', autocomplete: 'off' });
+    const mS = el('input', { type: 'text', placeholder: 'Mot de passe (10 caractères min.)', autocomplete: 'off', style: 'margin-top:8px' });
+    const bS = el('button', { className: 'petit', text: 'Ajouter un serveur', style: 'margin-top:8px' });
+    const chargerEquipe = async () => {
+      listeE.replaceChildren();
+      try {
+        const d = await comptes({ action: 'equipe', restaurant_id: r.id });
+        if (!d.equipe.length) listeE.appendChild(el('p', { className: 'meta', text: 'Aucun serveur.' }));
+        d.equipe.forEach(s => { const x = el('button', { className: 'danger petit', text: 'Retirer' }); confirmer(x, 'Sûr ?', async () => { try { await comptes({ action: 'retirer_serveur', restaurant_id: r.id, user_id: s.user_id }); await chargerRestos(); msg($('msgListe'), r.nom + ' : serveur retiré.', true); } catch (e) { msg(msgE, e.message); } }); listeE.appendChild(el('div', { className: 'ligne' }, [el('span', { text: s.email }), x])); });
+      } catch (e) { msg(msgE, e.message); }
+    };
+    bS.addEventListener('click', async () => { bS.disabled = true; try { const d = await comptes({ action: 'creer_serveur', restaurant_id: r.id, email: eS.value.trim(), mot_de_passe: mS.value }); eS.value = ''; mS.value = ''; msg(msgE, d.message, true); await chargerEquipe(); } catch (e) { msg(msgE, e.message); } finally { bS.disabled = false; } });
+    const detE = el('details', {}, [el('summary', { text: 'Équipe (serveurs)' }), el('p', { className: 'meta', style: 'margin:0', text: 'Un serveur peut scanner, tamponner, valider une récompense et annuler une erreur. Il ne voit ni les mails, ni les statistiques, ni les réglages.' }), listeE, eS, mS, bS, msgE]);
+    detE.addEventListener('toggle', () => { if (detE.open) chargerEquipe(); });
+    boite.appendChild(detE);
+
+    // --- remise à zéro ---
+    const msgV = el('div', { className: 'msg' });
+    const cV = el('input', { type: 'text', placeholder: 'Retapez : ' + r.nom, autocomplete: 'off' });
+    const bV = el('button', { className: 'danger petit', text: 'Supprimer tous les clients de ce restaurant', style: 'margin-top:8px' });
+    confirmer(bV, 'Dernière confirmation : tout effacer ?', async () => { try { const n = await rpc('admin_vider_clients', { p_id: r.id, p_confirmation: cV.value }); cV.value = ''; await chargerRestos(); msg($('msgListe'), r.nom + ' : ' + n + ' client(s) supprimé(s), ainsi que leurs tampons et les campagnes.', true); } catch (e) { msg(msgV, e.message); } });
+    boite.appendChild(el('details', {}, [el('summary', { text: 'Remise à zéro (clients fictifs, fin de démo)' }), el('p', { className: 'meta', style: 'margin:0 0 8px', text: 'Supprime définitivement tous les clients, leurs tampons et les campagnes. Le restaurant, ses réglages et ses mails personnalisés sont gardés. Pour un seul client, utilisez « Supprimer ce client » dans l\'espace patron.' }), cV, bV, msgV]));
+    return boite;
+  }
+
+  (async () => {
+    session = charger();
+    if (session && session.refresh_token) { try { await demarrer(); return; } catch { sauver(null); } }
+    $('vueLogin').classList.remove('hidden');
+  })();
+})();
+</script>
+</body>
+</html>
