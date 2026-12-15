@@ -652,8 +652,10 @@
       det.appendChild(sum);
       const corps = el('div', { style: 'padding-bottom:14px' });
       // Activé / coupé
-      const sw = el('label', { className: 'switch' }, [el('input', { type: 'checkbox', id: id('actif'), checked: !!resto[t.actif] }), el('span')]);
-      corps.appendChild(el('div', { className: 'pref', style: 'border-bottom:0;padding-top:0' }, [el('strong', { text: 'Envoyer ce mail' }), sw]));
+      const caseActif = el('input', { type: 'checkbox', id: id('actif'), checked: !!resto[t.actif] });
+      caseActif.addEventListener('change', () => basculerMail(t, caseActif));
+      const sw = el('label', { className: 'switch' }, [caseActif, el('span')]);
+      corps.appendChild(el('div', { className: 'pref', style: 'border-bottom:0;padding-top:0' }, [el('div', {}, [el('strong', { text: 'Envoyer ce mail' }), el('div', { className: 'meta', text: 'S\'enregistre dès que vous touchez l\'interrupteur.' })]), sw]));
       // Réglages propres au mail
       t.reglages.forEach(r => {
         corps.appendChild(el('label', { htmlFor: 'reg_' + r.col, text: r.label }));
@@ -741,11 +743,32 @@
     a.appendChild(boite);
   }
 
+  function majEtatsMails(col) {
+    TYPES_MAILS.filter(x => x.actif === col).forEach(x => {
+      const c = $('mm_' + x.type + '_actif'); if (c) c.checked = !!resto[col];
+      const e = $('mm_' + x.type + '_etat'); if (e) { e.textContent = resto[col] ? 'Activé' : 'Coupé'; e.className = 'statut ' + (resto[col] ? 'envoyee' : 'annulee'); }
+    });
+  }
+  async function basculerMail(t, caseActif) {
+    const valeur = caseActif.checked;
+    caseActif.disabled = true;
+    try {
+      await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify({ [t.actif]: valeur }) });
+      resto[t.actif] = valeur;
+      majEtatsMails(t.actif);
+      const lies = TYPES_MAILS.filter(x => x.actif === t.actif).length > 1 ? ' (les 2 mails de parrainage)' : '';
+      msg($('mm_' + t.type + '_msg'), (valeur ? 'Mail activé' : 'Mail coupé') + lies + '.', true);
+    } catch (e) {
+      caseActif.checked = !valeur;
+      msg($('mm_' + t.type + '_msg'), 'Impossible de changer : ' + e.message);
+    } finally { caseActif.disabled = false; }
+  }
+
   async function enregistrerModele(t, bouton) {
     const id = (x) => 'mm_' + t.type + '_' + x;
     const m = $(id('msg'));
     // Réglages du mail
-    const valeurs = { [t.actif]: $(id('actif')).checked };
+    const valeurs = {};
     for (const r of t.reglages) {
       const brut = $('reg_' + r.col).value.trim();
       if (r.typeChamp === 'number') {
@@ -772,15 +795,12 @@
         if (!rep.ok) throw new Error('Envoi de la photo impossible.');
         ph.url = SUPABASE_URL + '/storage/v1/object/public/campagnes/' + chemin; ph.blob = null;
       }
-      await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
-      Object.assign(resto, valeurs);
+      if (Object.keys(valeurs).length) {
+        await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
+        Object.assign(resto, valeurs);
+      }
       await rpc('enregistrer_modele_mail', { p_type: t.type, p_sujet: sujet, p_titre: titre, p_corps: corps, p_bouton: btn, p_image_url: ph.url });
       await chargerModeles();
-      // Le parrainage partage le même interrupteur : on synchronise l'autre mail
-      TYPES_MAILS.filter(x => x.actif === t.actif).forEach(x => {
-        const c = $('mm_' + x.type + '_actif'); if (c) c.checked = resto[t.actif];
-        const e = $('mm_' + x.type + '_etat'); if (e) { e.textContent = resto[t.actif] ? 'Activé' : 'Coupé'; e.className = 'statut ' + (resto[t.actif] ? 'envoyee' : 'annulee'); }
-      });
       msg(m, 'Enregistré.', true);
     } catch (e) { msg(m, e.message); }
     finally { bouton.disabled = false; }
