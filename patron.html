@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' blob:; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-src 'self'; manifest-src 'self' https://xyxxgzwxezztoigfiuui.supabase.co">
 <link rel="manifest" href="manifest-patron.json">
-<link rel="apple-touch-icon" href="icones/patron-180.png">
-<meta name="apple-mobile-web-app-title" content="Patron">
+<link rel="apple-touch-icon" id="iconeApple" href="icones/patron-180.png">
+<meta name="apple-mobile-web-app-title" id="titreAppli" content="Patron">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1d1d1d">
@@ -31,7 +31,16 @@
   button:disabled { opacity: .5; }
   .msg { margin-top: 10px; font-size: .95rem; min-height: 1.2em; }
   .err { color: #b00020; } .ok { color: #1b7f3a; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  /* barre de l'appli patron : espace patron / page client / inscription */
+  .appnav { display: flex; gap: 6px; background: #1d1d1d; padding: 6px; border-radius: 16px; margin-bottom: 14px; }
+  .appnav button { flex: 1; background: transparent; color: #ccc; padding: 11px 6px; font-size: .9rem; border-radius: 11px; }
+  .appnav button.on { background: #fff; color: #1d1d1d; }
+  .panneau { position: fixed; inset: 0; z-index: 50; background: #f4f4f5; display: flex; flex-direction: column; }
+  .panneau-barre { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: #1d1d1d; color: #fff; }
+  .panneau-barre > button { background: #fff; color: #1d1d1d; padding: 10px 14px; font-size: .95rem; flex: none; }
+  .panneau-barre span { font-size: .85rem; opacity: .8; }
+  .panneau iframe { flex: 1; width: 100%; border: 0; }
+  .top { justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
   .top small { color: #777; display: block; }
   textarea, input[type=text], input[type=number], input[type=datetime-local] { width: 100%; padding: 13px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; font-family: inherit; }
   textarea { min-height: 120px; resize: vertical; }
@@ -119,10 +128,16 @@
 
   <!-- APPLICATION -->
   <section id="vueApp" class="hidden">
+    <div class="appnav" id="appnav">
+      <button class="on" data-vue="patron">🧑‍🍳 Patron</button>
+      <button data-vue="client">👁 Page client</button>
+      <button data-vue="inscription">✍️ Inscription</button>
+    </div>
     <div class="top">
       <div><h1 id="restoNom">…</h1><small id="restoRegle"></small></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-        <button id="btnPageClient" style="padding:10px 14px;font-size:.9rem">👁 Voir ma page client</button>
+        <button id="btnInstallerAppli" style="padding:10px 14px;font-size:.9rem">📲 Mon appli</button>
+        <button class="hidden" id="btnPageClient">👁 Voir ma page client</button>
         <button class="grey" id="btnLogout" style="padding:10px 14px;font-size:.9rem">Déconnexion</button>
       </div>
     </div>
@@ -158,6 +173,7 @@
       <div style="border-top:1px solid #eee;margin-top:14px;padding-top:10px">
         <div class="meta" id="fDerniere"></div>
         <button class="grey hidden" id="btnAnnuler" style="width:100%;margin-top:8px">↩︎ Annuler la dernière action</button>
+        <button class="ghost" id="btnVoirCarte" style="width:100%;margin-top:8px">👁 Voir sa carte (comme le client)</button>
         <button class="danger patron-seul" id="btnSupprimerClient" style="width:100%;margin-top:8px;padding:10px;font-size:.9rem">Supprimer ce client</button>
       </div>
     </section>
@@ -339,6 +355,43 @@
 </main>
 
 <script src="js/jsQR.js"></script>
+<!-- Panneau plein écran (page client, inscription) avec retour -->
+<div class="panneau hidden" id="panneau">
+  <div class="panneau-barre" style="flex-direction:column;align-items:stretch;gap:6px">
+    <div class="appnav" style="margin:0;background:#333">
+      <button id="btnRetour">← Patron</button>
+      <button data-vue="client">👁 Page client</button>
+      <button data-vue="inscription">✍️ Inscription</button>
+    </div>
+    <span id="panneauInfo" style="text-align:center"></span>
+  </div>
+  <iframe id="cadrePanneau" title="Aperçu"></iframe>
+</div>
+
+<!-- Installer l'appli patron -->
+<div class="panneau hidden" id="panneauInstaller" style="overflow-y:auto">
+  <div class="panneau-barre"><button id="btnRetourInstaller">← Espace patron</button></div>
+  <main>
+    <div class="card">
+      <h2>📲 Votre appli patron</h2>
+      <p class="meta">Installez cet espace comme une vraie appli sur votre téléphone ou votre tablette, avec l'icône et le nom de votre restaurant. Elle contient tout : <b>l'espace patron</b>, <b>la page client</b> et <b>l'inscription</b> (boutons en haut). C'est gratuit, sans App Store.</p>
+      <div style="display:flex;align-items:center;gap:14px;margin:14px 0">
+        <img id="installIcone" alt="" style="width:72px;height:72px;border-radius:18px;box-shadow:0 2px 8px rgba(0,0,0,.2)">
+        <b id="installNom"></b>
+      </div>
+      <button class="full hidden" id="btnInstallerAndroid">Installer l'appli maintenant</button>
+      <div id="installIos">
+        <h3 style="margin:14px 0 6px">Sur iPhone / iPad (Safari)</h3>
+        <p class="meta" style="margin:0">1. Ouvrez cette page dans <b>Safari</b>.<br>2. Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut).<br>3. Choisissez <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.</p>
+        <h3 style="margin:14px 0 6px">Sur Android (Chrome)</h3>
+        <p class="meta" style="margin:0">Menu <b>⋮</b> en haut à droite → <b>« Installer l'application »</b> (ou « Ajouter à l'écran d'accueil »).</p>
+      </div>
+      <p class="meta hidden" id="installDeja"></p>
+      <p class="meta" style="margin-top:14px">Pas encore d'icône à vos couleurs ? Allez dans <b>Resto</b> → « Créer / mettre à jour mon icône », puis revenez ici. Vous restez connecté dans l'appli : pas besoin de retaper le mot de passe à chaque fois.</p>
+    </div>
+  </main>
+</div>
+
 <script>
 (() => {
   'use strict';
@@ -482,11 +535,61 @@
     $('vueApp').classList.add('hidden'); $('vueLogin').classList.remove('hidden');
   }
   $('btnLogout').addEventListener('click', deconnecter);
-  // Ouvre la page d'inscription / carte de CE restaurant, telle que les clients la voient
-  $('btnPageClient').addEventListener('click', () => {
+  // ---------- appli patron : page client et inscription dans un panneau avec bouton retour ----------
+  // (une fenêtre séparée n'a pas de bouton retour quand l'espace patron est installé comme appli)
+  const DOSSIER = location.origin + location.pathname.replace(/[^/]*$/, '');
+  function ouvrirPanneau(url, info) {
+    $('cadrePanneau').src = url; $('panneauInfo').textContent = info || '';
+    $('panneau').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  }
+  function fermerPanneaux() {
+    $('panneau').classList.add('hidden'); $('panneauInstaller').classList.add('hidden');
+    $('cadrePanneau').removeAttribute('src'); document.body.style.overflow = '';
+    document.querySelectorAll('#appnav button, #panneau .appnav button').forEach(b => b.classList.toggle('on', b.dataset.vue === 'patron'));
+  }
+  const vuePageClient = () => ouvrirPanneau(DOSSIER + 'carte.html?r=' + encodeURIComponent(resto.slug) + '&apercu=1&n=' + Date.now(), 'Ce que voit un nouveau client (rien n\'est enregistré sur cet appareil)');
+  const vueInscription = () => ouvrirPanneau(DOSSIER + 'affiche.html?r=' + encodeURIComponent(resto.slug), 'Faites scanner ce QR code au client : il s\'inscrit sur son téléphone');
+  const boutonsVue = () => document.querySelectorAll('#appnav button, #panneau .appnav button[data-vue]');
+  boutonsVue().forEach(b => b.addEventListener('click', () => {
     if (!resto) return;
-    window.open(location.origin + location.pathname.replace(/[^/]*$/, '') + 'carte.html?r=' + encodeURIComponent(resto.slug), '_blank', 'noopener');
+    if (b.dataset.vue === 'patron') return fermerPanneaux();
+    boutonsVue().forEach(x => x.classList.toggle('on', x.dataset.vue === b.dataset.vue));
+    if (b.dataset.vue === 'client') vuePageClient(); else vueInscription();
+  }));
+  $('btnRetour').addEventListener('click', fermerPanneaux);
+  $('btnRetourInstaller').addEventListener('click', fermerPanneaux);
+  $('btnPageClient').addEventListener('click', () => { if (resto) { boutonsVue().forEach(x => x.classList.toggle('on', x.dataset.vue === 'client')); vuePageClient(); } });
+  $('btnVoirCarte').addEventListener('click', () => {
+    if (!resto || !ficheToken) return;
+    ouvrirPanneau(DOSSIER + 'carte.html?r=' + encodeURIComponent(resto.slug) + '&apercu=1&n=' + Date.now() + '#t=' + ficheToken, 'La carte de ce client, telle qu\'il la voit');
   });
+
+  // ---------- installer l'appli patron ----------
+  let invitationAndroid = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationAndroid = e; $('btnInstallerAndroid').classList.remove('hidden'); });
+  const dejaInstallee = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  $('btnInstallerAppli').addEventListener('click', () => {
+    if (!resto) return;
+    $('installIcone').src = resto.icone_url || 'icones/patron-180.png';
+    $('installNom').textContent = resto.nom + ' — Patron';
+    const deja = dejaInstallee();
+    $('installDeja').classList.toggle('hidden', !deja);
+    $('installDeja').textContent = deja ? '✅ Vous êtes déjà dans l\'appli installée.' : '';
+    $('installIos').classList.toggle('hidden', deja);
+    $('panneauInstaller').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  });
+  $('btnInstallerAndroid').addEventListener('click', async () => {
+    if (!invitationAndroid) return;
+    invitationAndroid.prompt(); await invitationAndroid.userChoice.catch(() => {}); invitationAndroid = null;
+    $('btnInstallerAndroid').classList.add('hidden');
+  });
+  // Icône et nom du restaurant pour l'appli installée
+  function personnaliserAppli() {
+    if (MODE_APPLI || !resto) return;
+    if (resto.icone_url && resto.icone_url.startsWith(SUPABASE_URL + '/storage/v1/object/public/logos/')) $('iconeApple').href = resto.icone_url;
+    $('titreAppli').content = (resto.nom + ' Patron').slice(0, 20);
+    document.querySelector('link[rel=manifest]').href = SUPABASE_URL + '/functions/v1/manifest?m=patron&r=' + encodeURIComponent(resto.slug);
+  }
 
   // ---------- chargement ----------
   async function demarrerApp() {
@@ -506,6 +609,8 @@
     $('restoRegle').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
     document.title = resto.nom + ' — Espace patron';
     $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
+    if (MODE_APPLI) $('appnav').classList.add('hidden'); // dans la grande appli, ces vues ont déjà leurs onglets
+    personnaliserAppli();
     if (estPatron) remplirReglages();
     await chargerClients();
     if (carteEnAttente) { const t = carteEnAttente; carteEnAttente = null; ouvrirFiche(t); }
@@ -1273,7 +1378,7 @@
     finally { b.disabled = false; b.textContent = 'Enregistrer'; }
   });
 
-  $('btnAffiche').addEventListener('click', () => { window.open(BASE_SITE + 'affiche.html?r=' + encodeURIComponent(resto.slug), '_blank', 'noopener'); });
+  $('btnAffiche').addEventListener('click', () => { boutonsVue().forEach(x => x.classList.toggle('on', x.dataset.vue === 'inscription')); vueInscription(); });
   $('btnCopierLien').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('lienInscription').value); msg($('msgAffiche'), 'Lien copié.', true); }
     catch { $('lienInscription').select(); msg($('msgAffiche'), 'Sélectionnez et copiez le lien.', true); }

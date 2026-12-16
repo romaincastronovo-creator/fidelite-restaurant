@@ -11,26 +11,29 @@ const couleur = (c: unknown, d: string) => (/^#[0-9a-fA-F]{6}$/.test(String(c ??
 
 Deno.serve(async (req) => {
   const entetes = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=300" };
-  const slug = (new URL(req.url).searchParams.get("r") ?? "").toLowerCase();
+  const params = new URL(req.url).searchParams;
+  const slug = (params.get("r") ?? "").toLowerCase();
+  const patron = params.get("m") === "patron"; // appli du patron (espace patron) au lieu de la carte client
   let r: Record<string, string> | null = null;
   if (/^[a-z0-9-]{3,40}$/.test(slug)) {
     const { data } = await db.rpc("restaurant_public", { p_slug: slug });
     r = (data && data[0]) || null;
   }
-  const debut = r ? `${SITE}/carte.html?r=${encodeURIComponent(r.slug)}` : `${SITE}/carte.html`;
+  const debut = patron ? `${SITE}/patron.html` : r ? `${SITE}/carte.html?r=${encodeURIComponent(r.slug)}` : `${SITE}/carte.html`;
+  const generique = patron ? "patron" : "carte";
   const icones = r && r.icone_url
     ? [
       { src: r.icone_petite_url || r.icone_url, sizes: "192x192", type: "image/png" },
       { src: r.icone_url, sizes: "512x512", type: "image/png" },
     ]
     : [
-      { src: `${SITE}/icones/carte-192.png`, sizes: "192x192", type: "image/png" },
-      { src: `${SITE}/icones/carte-512.png`, sizes: "512x512", type: "image/png" },
+      { src: `${SITE}/icones/${generique}-192.png`, sizes: "192x192", type: "image/png" },
+      { src: `${SITE}/icones/${generique}-512.png`, sizes: "512x512", type: "image/png" },
     ];
   const manifest = {
-    id: debut,
-    name: r ? `${r.nom} — Ma carte` : "Ma carte de fidélité",
-    short_name: r ? String(r.nom).slice(0, 12) : "Ma carte",
+    id: patron && r ? `${SITE}/patron.html?r=${encodeURIComponent(r.slug)}` : debut,
+    name: patron ? (r ? `${r.nom} — Patron` : "Espace patron") : r ? `${r.nom} — Ma carte` : "Ma carte de fidélité",
+    short_name: patron ? (r ? `${String(r.nom).slice(0, 9)} Pro` : "Patron") : r ? String(r.nom).slice(0, 12) : "Ma carte",
     start_url: debut,
     scope: `${SITE}/`,
     display: "standalone",
