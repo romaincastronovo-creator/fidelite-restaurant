@@ -188,6 +188,12 @@
     <!-- Onglet mails -->
     <div id="ongletMails" class="hidden">
       <div class="card">
+        <h2>📊 Bilan des mails — ce mois-ci</h2>
+        <p class="meta" style="margin:0">Combien de mails sont partis vers vos clients depuis le 1er du mois.</p>
+        <div class="grid" id="totauxMails" style="grid-template-columns:repeat(3,1fr);margin:10px 0 4px"></div>
+        <p class="meta" style="margin:8px 0 0"><b>Envoyés</b> : bien partis. <b>En erreur</b> : refusés par le service d'envoi (le détail est dans « Derniers mails envoyés », en bas de page). <b>Non envoyés</b> : volontairement pas envoyés, par exemple parce que ce mail est coupé ou que le client a refusé les offres.</p>
+      </div>
+      <div class="card">
         <h2>Mails automatiques</h2>
         <p class="meta" style="margin:0 0 6px">Touchez un mail pour le régler, changer son texte et voir l'aperçu. Les mots entre accolades, comme <b>{prenom}</b>, sont remplacés pour chaque client. Une ligne dont l'information manque (par exemple pas de plat préféré) n'est pas envoyée.</p>
         <div id="editeursMails"></div>
@@ -225,9 +231,7 @@
 
       <div class="card">
         <h2>Derniers mails envoyés</h2>
-        <p class="meta" style="margin:0">Ce mois-ci :</p>
-        <div class="grid" id="totauxMails" style="grid-template-columns:repeat(3,1fr);margin:8px 0 4px"></div>
-        <p class="meta" style="margin:8px 0 0">Les 40 derniers mails automatiques et de parrainage, avec leur résultat.</p>
+        <p class="meta" style="margin:0">Les 40 derniers mails automatiques et de parrainage, avec leur résultat.</p>
         <ul class="list" id="listeEnvois"></ul>
         <p class="meta center hidden" id="aucunEnvoi">Aucun mail envoyé pour l'instant.</p>
       </div>
@@ -235,6 +239,29 @@
 
     <!-- Onglet resto -->
     <div id="ongletResto" class="hidden">
+      <div class="card">
+        <h2>📱 L'appli de vos clients</h2>
+        <p class="meta" style="margin:0">Votre carte de fidélité s'installe comme une appli sur le téléphone de vos clients, avec <b>votre</b> icône et <b>votre</b> nom. Pas besoin d'App Store : le client ouvre sa carte puis l'ajoute à son écran d'accueil (c'est gratuit pour vous comme pour lui).</p>
+        <div style="display:flex;align-items:center;gap:16px;margin-top:14px">
+          <canvas id="rIcone" width="192" height="192" style="width:96px;height:96px;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.2);flex:none"></canvas>
+          <div>
+            <b id="iconeNom" style="font-size:1.05rem"></b>
+            <p class="meta" style="margin:4px 0 0" id="iconeEtat"></p>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+          <button id="btnIcone">Créer / mettre à jour mon icône</button>
+          <button class="ghost" id="btnIconeDl">Télécharger l'icône</button>
+          <button class="ghost" id="btnIconeVoir">Voir l'appli côté client</button>
+        </div>
+        <div class="msg" id="msgIcone"></div>
+        <details style="margin-top:8px">
+          <summary style="cursor:pointer;font-weight:600">Comment vos clients l'installent</summary>
+          <p class="meta"><b>iPhone</b> : ouvrir sa carte dans Safari → bouton Partager (carré avec une flèche) → « Sur l'écran d'accueil ».<br><b>Android</b> : ouvrir sa carte dans Chrome → menu ⋮ → « Installer l'application » (ou « Ajouter à l'écran d'accueil »).<br>La carte affiche aussi ces explications au client.</p>
+          <p class="meta"><b>Vous aussi</b> pouvez installer cet espace patron sur votre téléphone ou votre tablette de la même façon, depuis cette page.</p>
+        </details>
+        <p class="meta" style="margin:10px 0 0">L'icône reprend votre logo (ou vos initiales) sur votre couleur principale. Si vous changez le logo ou la couleur plus bas, elle est mise à jour en enregistrant.</p>
+      </div>
       <div class="card">
         <h2>Mon restaurant</h2>
         <label for="rNom">Nom affiché aux clients</label>
@@ -268,11 +295,6 @@
         <input type="text" id="rQuestion" maxlength="60" placeholder="Ex. Votre pizza préférée">
         <label for="rChoix">Choix proposés <span style="font-weight:400;color:#888">(un par ligne — vide = réponse libre)</span></label>
         <textarea id="rChoix" placeholder="Margherita&#10;4 fromages&#10;Calzone" style="min-height:100px"></textarea>
-        <label>Icône de l'appli client</label>
-        <div style="display:flex;align-items:center;gap:12px">
-          <canvas id="rIcone" width="192" height="192" style="width:72px;height:72px;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.15)"></canvas>
-          <p class="meta" style="margin:0">Créée automatiquement avec votre logo (ou vos initiales) et votre couleur principale. C'est l'icône que vos clients verront sur leur écran d'accueil.</p>
-        </div>
         <label>Aperçu de la carte client</label>
         <div id="rApercu" style="border-radius:14px;padding:14px;text-align:center">
           <img id="rApercuLogo" class="hidden" alt="" style="max-height:48px;max-width:48px;border-radius:8px">
@@ -468,7 +490,7 @@
 
   // ---------- chargement ----------
   async function demarrerApp() {
-    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour,mails_parrainage_actifs,owner_id&order=created_at&limit=1' + (RESTO_CHOISI ? '&id=eq.' + RESTO_CHOISI : ''));
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour,mails_parrainage_actifs,owner_id,icone_url,icone_petite_url&order=created_at&limit=1' + (RESTO_CHOISI ? '&id=eq.' + RESTO_CHOISI : ''));
     if (!restos || !restos.length) {
       if (!MODE_APPLI) sauverSession(null);
       $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
@@ -1138,8 +1160,31 @@
     }
   }
   async function apercuIcone() {
-    dessinerIcone($('rIcone'), 192, couleurSure($('rC1').value, '#c0392b'), await sourceLogo(), $('rNom').value.trim() || resto.nom);
+    const nom = $('rNom').value.trim() || resto.nom;
+    dessinerIcone($('rIcone'), 192, couleurSure($('rC1').value, '#c0392b'), await sourceLogo(), nom);
+    $('iconeNom').textContent = nom;
+    $('iconeEtat').textContent = resto.icone_url ? 'Icône active : vos clients la voient en installant leur carte.' : "Pas encore créée : touchez « Créer / mettre à jour mon icône ».";
   }
+  $('btnIcone').addEventListener('click', async () => {
+    const b = $('btnIcone'); b.disabled = true; $('msgIcone').textContent = '';
+    try {
+      const icones = await genererIcones($('rNom').value.trim() || resto.nom, couleurSure($('rC1').value, '#c0392b'));
+      await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(icones) });
+      Object.assign(resto, icones); apercuIcone();
+      msg($('msgIcone'), "Icône enregistrée. Les clients qui installent leur carte la verront désormais (ceux qui l'ont déjà installée doivent la réinstaller pour voir la nouvelle).", true);
+    } catch (e) { msg($('msgIcone'), e.message); }
+    finally { b.disabled = false; }
+  });
+  $('btnIconeDl').addEventListener('click', async () => {
+    const cv = document.createElement('canvas');
+    dessinerIcone(cv, 512, couleurSure($('rC1').value, '#c0392b'), await sourceLogo(), $('rNom').value.trim() || resto.nom);
+    cv.toBlob((blob) => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'icone-' + resto.slug + '.png'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, 'image/png');
+  });
+  $('btnIconeVoir').addEventListener('click', () => $('btnPageClient').click());
   async function genererIcones(nom, couleur) {
     const logo = await sourceLogo(), sortie = {};
     for (const [cle, t] of [['icone_url', 512], ['icone_petite_url', 192]]) {
