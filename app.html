@@ -103,6 +103,7 @@
         <button class="grey" id="patronRecharger">↻ Recharger</button>
         <p class="meta">Vous voyez l'espace patron exactement comme le patron de ce restaurant, et vous pouvez agir à sa place (tampons, mails, réglages…).</p>
       </div>
+      <div class="vide card hidden" id="patronBloque"></div>
       <iframe id="cadrePatron" title="Espace patron" allow="camera"></iframe>
     </div>
 
@@ -115,6 +116,7 @@
       </div>
       <div class="client-corps">
         <div class="liste" id="listeClients"></div>
+        <div class="vide card hidden" id="clientBloque" style="flex:1"></div>
         <iframe id="cadreClient" title="Carte du client"></iframe>
       </div>
     </div>
@@ -186,8 +188,8 @@
     document.querySelectorAll('nav button').forEach(b => b.classList.toggle('actif', b.dataset.onglet === nom));
     Object.entries(ONGLETS).forEach(([k, id]) => $(id).classList.toggle('hidden', k !== nom));
     if (nom === 'admin' && !$('cadreAdmin').dataset.charge) { $('cadreAdmin').src = 'admin.html?app=1'; $('cadreAdmin').dataset.charge = '1'; }
-    if (nom === 'patron' && !$('cadrePatron').dataset.charge) ouvrirPatron();
-    if (nom === 'client' && !$('listeClients').dataset.charge) chargerClients();
+    if (nom === 'patron' && (!$('cadrePatron').dataset.charge || !$('patronBloque').classList.contains('hidden'))) ouvrirPatron();
+    if (nom === 'client' && (!$('listeClients').dataset.charge || !$('clientBloque').classList.contains('hidden'))) chargerClients();
     if (nom === 'presentation' && !$('cadrePresentation').dataset.charge) { $('cadrePresentation').src = 'index.html'; $('cadrePresentation').dataset.charge = '1'; }
     try { sessionStorage.setItem('fidelite_app_onglet', nom); } catch {}
   }
@@ -200,7 +202,7 @@
   // ---------- restaurants ----------
   function remplirSelect(sel) {
     const avant = sel.value;
-    sel.replaceChildren(...restos.map(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.nom + (r.actif ? '' : ' (désactivé)') + ' — ' + r.nb_clients + ' client' + (r.nb_clients > 1 ? 's' : ''); return o; }));
+    sel.replaceChildren(...restos.map(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = (r.acces ? '' : '🔒 ') + r.nom + (r.actif ? '' : ' (désactivé)') + ' — ' + r.nb_clients + ' client' + (r.nb_clients > 1 ? 's' : ''); return o; }));
     if (restos.some(r => r.id === avant)) sel.value = avant;
   }
   async function chargerRestos() {
@@ -210,9 +212,20 @@
   const restoDe = (id) => restos.find(r => r.id === id);
 
   // ---------- onglet Patron ----------
+  // Sans l'accord du patron, on n'affiche rien de ses données
+  function bloque(zone, r) {
+    zone.replaceChildren();
+    const t = document.createElement('h2'); t.textContent = '🔒 ' + r.nom + ' : pas d\'accès';
+    const p = document.createElement('p'); p.className = 'meta';
+    p.textContent = "Le patron n'a pas donné son accord. Demandez-lui un code (dans son appli : onglet Resto → « Accès de votre prestataire »), puis entrez-le dans l'onglet Administrateur, sur la fiche de ce restaurant.";
+    zone.append(t, p);
+  }
   function ouvrirPatron() {
     const id = $('patronResto').value;
     if (!id) return;
+    const r = restoDe(id);
+    $('patronBloque').classList.toggle('hidden', !!r.acces); $('cadrePatron').classList.toggle('hidden', !r.acces);
+    if (!r.acces) { bloque($('patronBloque'), r); $('cadrePatron').removeAttribute('src'); $('cadrePatron').dataset.charge = ''; return; }
     $('cadrePatron').src = 'patron.html?app=1&resto=' + encodeURIComponent(id);
     $('cadrePatron').dataset.charge = '1';
   }
@@ -225,6 +238,10 @@
     $('listeClients').dataset.charge = '1';
     $('cadreClient').removeAttribute('src');
     if (!id) return afficherClients();
+    const r = restoDe(id);
+    ['listeClients', 'cadreClient'].forEach(x => $(x).classList.toggle('hidden', !r.acces));
+    $('clientBloque').classList.toggle('hidden', !!r.acces);
+    if (!r.acces) { clients = []; return bloque($('clientBloque'), r); }
     try {
       clients = (await api('/rest/v1/clients?select=prenom,email,tampons,carte_token,derniere_visite&restaurant_id=eq.' + encodeURIComponent(id) + '&order=derniere_visite.desc.nullslast&limit=1000')) || [];
     } catch (e) { clients = []; }

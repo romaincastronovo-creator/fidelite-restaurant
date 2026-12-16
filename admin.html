@@ -41,6 +41,8 @@
   summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
   .ligne { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: .9rem; overflow-wrap: anywhere; }
   .explique p { margin: 6px 0; }
+  .acces { border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: .92rem; }
+  .acces.ouvert { background: #e7f6ec; } .acces.ferme { background: #fff4e5; }
   code { background: #f3f3f3; padding: 1px 5px; border-radius: 5px; font-size: .85em; }
 </style>
 </head>
@@ -223,6 +225,53 @@
       el('span', {}, [el('b', { text: String(r.nb_serveurs) }), document.createTextNode(' serveur(s)')])
     ]));
     boite.appendChild(el('div', { className: 'meta', text: 'Patron : ' + (r.patron_email || 'aucun compte') }));
+
+    // --- accord du patron (accès aux clients, à son espace, à ses mails) ---
+    const dateFin = (d) => !d ? '' : (String(d).startsWith('infinity') ? 'jusqu\'à ce qu\'il le retire' : 'jusqu\'au ' + new Date(d).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
+    const zoneA = el('div', { className: 'acces ' + (r.acces ? 'ouvert' : 'ferme') });
+    const msgA = el('div', { className: 'msg' });
+    if (!r.a_patron) {
+      zoneA.appendChild(el('div', { text: r.patron_email ? '🔓 Votre propre restaurant : accès complet.' : '🛠 En installation (pas encore de patron) : accès complet pour tout préparer. Dès que vous reliez le compte du patron, il faudra son accord.' }));
+    } else if (r.acces) {
+      const bR = el('button', { className: 'grey petit', text: 'Rendre l\'accès maintenant' });
+      bR.addEventListener('click', async () => { bR.disabled = true; try { await rpc('admin_rendre_acces', { p_resto: r.id }); await chargerRestos(); msg($('msgListe'), r.nom + ' : accès rendu au patron.', true); } catch (e) { msg(msgA, e.message); bR.disabled = false; } });
+      zoneA.append(el('div', { text: '🔓 Le patron vous a donné accès ' + dateFin(r.acces_jusqua) + '.' }), el('div', { className: 'boutons' }, [bR]));
+    } else {
+      const iC = el('input', { type: 'text', placeholder: 'Code du patron (ex. ABCD-EFGH)', autocomplete: 'off', style: 'text-transform:uppercase;margin-top:8px' });
+      const bC = el('button', { className: 'petit', text: 'Valider le code', style: 'margin-top:8px' });
+      bC.addEventListener('click', async () => {
+        bC.disabled = true;
+        try {
+          const fin = await rpc('admin_utiliser_code', { p_resto: r.id, p_code: iC.value });
+          if (!fin) { msg(msgA, 'Code incorrect (5 essais maximum par code).'); return; }
+          await chargerRestos(); msg($('msgListe'), r.nom + ' : accès accordé ' + dateFin(fin) + '.', true);
+        } catch (e) { msg(msgA, e.message); } finally { bC.disabled = false; }
+      });
+      zoneA.append(el('div', { text: '🔒 Pas d\'accès : vous ne voyez ni ses clients, ni son espace patron, ni ses mails.' }),
+        el('div', { className: 'meta', text: 'Demandez au patron de créer un code dans son appli : onglet Resto → « Accès de votre prestataire ». Il choisit la durée et peut le retirer quand il veut.' }), iC, bC);
+    }
+    zoneA.appendChild(msgA);
+    boite.appendChild(zoneA);
+
+    // --- envoyer son appli au patron ---
+    if (r.patron_email) {
+      const msgApp = el('div', { className: 'msg' });
+      const texte = 'Bonjour, voici votre appli fidélité « ' + r.nom + ' » :\n' + BASE + 'patron.html\n\n'
+        + 'Identifiant : ' + r.patron_email + '\nMot de passe : celui que je vous ai donné (ou « Mot de passe oublié » sur la page).\n\n'
+        + 'Pour l\'installer comme une appli : ouvrez le lien puis touchez « 📲 Mon appli » et suivez les étapes (iPhone : Safari → Partager → « Sur l\'écran d\'accueil »).\n\n'
+        + 'Lien à donner à vos clients pour s\'inscrire : ' + lien;
+      const bPart = el('button', { className: 'petit', text: '📤 Envoyer l\'appli (WhatsApp, SMS, Mail…)' });
+      bPart.addEventListener('click', async () => {
+        if (navigator.share) { try { await navigator.share({ title: 'Votre appli fidélité ' + r.nom, text: texte }); msg(msgApp, 'Message prêt à envoyer.', true); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+        try { await navigator.clipboard.writeText(texte); msg(msgApp, 'Message copié : collez-le dans WhatsApp, un SMS ou un mail au patron.', true); }
+        catch { msg(msgApp, texte, true); }
+      });
+      const bMail = el('button', { className: 'grey petit', text: '✉️ Mail automatique au patron' });
+      bMail.addEventListener('click', async () => { bMail.disabled = true; try { const d = await comptes({ action: 'envoyer_appli', restaurant_id: r.id }); msg(msgApp, d.message + ' (avec un lien pour choisir son mot de passe).', true); } catch (e) { msg(msgApp, e.message); } finally { bMail.disabled = false; } });
+      boite.appendChild(el('details', {}, [el('summary', { text: '📲 Envoyer son appli au patron' }),
+        el('p', { className: 'meta', style: 'margin:0 0 8px', text: '« Envoyer » ouvre le partage de votre appareil (WhatsApp, Messages, Mail) avec un message tout prêt : lien de son appli, identifiant, comment l\'installer, lien d\'inscription pour ses clients. Le mail automatique contient en plus un lien pour qu\'il choisisse lui-même son mot de passe.' }),
+        el('div', { className: 'boutons' }, [bPart, bMail]), msgApp]));
+    }
     const ouvrir = (url) => () => window.open(url, '_blank', 'noopener');
     const b1 = el('button', { className: 'grey petit', text: 'Page client' }); b1.addEventListener('click', ouvrir(lien));
     const b2 = el('button', { className: 'grey petit', text: 'Affiche' }); b2.addEventListener('click', ouvrir(BASE + 'affiche.html?r=' + encodeURIComponent(r.slug)));

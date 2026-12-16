@@ -278,6 +278,27 @@
         </details>
         <p class="meta" style="margin:10px 0 0">L'icône reprend votre logo (ou vos initiales) sur votre couleur principale. Si vous changez le logo ou la couleur plus bas, elle est mise à jour en enregistrant.</p>
       </div>
+      <div class="card hidden" id="carteAcces">
+        <h2>🔐 Accès de votre prestataire</h2>
+        <p class="meta" style="margin:0">Votre prestataire (celui qui a installé ce programme) ne voit <b>ni vos clients, ni votre espace, ni vos mails</b> sans votre accord. S'il doit vous aider, créez un code et donnez-le-lui. Vous pouvez retirer l'accès à tout moment.</p>
+        <p id="accesEtat" style="font-weight:600;margin:12px 0 4px"></p>
+        <div id="accesCode" class="hidden" style="text-align:center;margin:10px 0">
+          <div class="meta">Code à donner à votre prestataire (à utiliser dans les 24 h) :</div>
+          <div id="accesCodeTexte" style="font-size:2rem;font-weight:800;letter-spacing:.12em;margin-top:6px"></div>
+        </div>
+        <label for="accesDuree">Durée de l'accès</label>
+        <select id="accesDuree" style="width:100%;padding:12px;border:1px solid #d5d5d5;border-radius:12px;font-size:1rem;background:#fff">
+          <option value="1">24 heures</option>
+          <option value="7" selected>7 jours</option>
+          <option value="30">30 jours</option>
+          <option value="0">Jusqu'à ce que je le retire</option>
+        </select>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+          <button id="btnCodeAcces">Créer un code d'accès</button>
+          <button class="ghost hidden" id="btnRetirerAcces">Retirer l'accès</button>
+        </div>
+        <div class="msg" id="msgAcces"></div>
+      </div>
       <div class="card">
         <h2>Mon restaurant</h2>
         <label for="rNom">Nom affiché aux clients</label>
@@ -564,6 +585,31 @@
     ouvrirPanneau(DOSSIER + 'carte.html?r=' + encodeURIComponent(resto.slug) + '&apercu=1&n=' + Date.now() + '#t=' + ficheToken, 'La carte de ce client, telle qu\'il la voit');
   });
 
+  // ---------- accord donné au prestataire (administrateur) ----------
+  const finAcces = (d) => String(d).startsWith('infinity') ? "jusqu'à ce que vous le retiriez" : "jusqu'au " + new Date(d).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  async function chargerAcces() {
+    const e = ((await rpc('patron_etat_acces', {})) || [])[0] || {};
+    const ouvert = e.acces_jusqua && (String(e.acces_jusqua).startsWith('infinity') || new Date(e.acces_jusqua) > new Date());
+    $('accesEtat').textContent = ouvert ? '🔓 Accès donné ' + finAcces(e.acces_jusqua) + '.'
+      : e.code_en_attente ? '⏳ Un code attend d\'être utilisé (jusqu\'au ' + new Date(e.code_expire).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ').'
+      : '🔒 Aucun accès : votre prestataire ne voit pas vos données.';
+    $('btnRetirerAcces').classList.toggle('hidden', !(ouvert || e.code_en_attente));
+  }
+  $('btnCodeAcces').addEventListener('click', async () => {
+    const b = $('btnCodeAcces'); b.disabled = true; $('msgAcces').textContent = '';
+    try {
+      const code = await rpc('patron_creer_code_acces', { p_jours: Number($('accesDuree').value) });
+      $('accesCodeTexte').textContent = code; $('accesCode').classList.remove('hidden');
+      msg($('msgAcces'), 'Donnez ce code à votre prestataire (de vive voix, SMS…). Il ne sera plus affiché après avoir quitté cette page.', true);
+      await chargerAcces();
+    } catch (e) { msg($('msgAcces'), e.message); } finally { b.disabled = false; }
+  });
+  $('btnRetirerAcces').addEventListener('click', async () => {
+    const b = $('btnRetirerAcces'); b.disabled = true;
+    try { await rpc('patron_retirer_acces', {}); $('accesCode').classList.add('hidden'); msg($('msgAcces'), 'Accès retiré : votre prestataire ne voit plus vos données.', true); await chargerAcces(); }
+    catch (e) { msg($('msgAcces'), e.message); } finally { b.disabled = false; }
+  });
+
   // ---------- installer l'appli patron ----------
   let invitationAndroid = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationAndroid = e; $('btnInstallerAndroid').classList.remove('hidden'); });
@@ -612,6 +658,9 @@
     if (MODE_APPLI) $('appnav').classList.add('hidden'); // dans la grande appli, ces vues ont déjà leurs onglets
     personnaliserAppli();
     if (estPatron) remplirReglages();
+    // l'accord ne se donne que par le vrai patron (pas par l'administrateur qui regarde son espace)
+    $('carteAcces').classList.toggle('hidden', resto.owner_id !== monId() || !!RESTO_CHOISI);
+    if (resto.owner_id === monId() && !RESTO_CHOISI) chargerAcces().catch(() => {});
     await chargerClients();
     if (carteEnAttente) { const t = carteEnAttente; carteEnAttente = null; ouvrirFiche(t); }
   }
