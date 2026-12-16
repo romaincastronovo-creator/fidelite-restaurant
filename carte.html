@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; base-uri 'none'; form-action 'none'; manifest-src 'self' https://xyxxgzwxezztoigfiuui.supabase.co">
 <link rel="manifest" href="manifest-carte.json">
 <link rel="apple-touch-icon" id="iconeApple" href="icones/carte-180.png">
 <meta name="apple-mobile-web-app-title" content="Ma carte">
@@ -202,6 +202,8 @@
   let dernierResto = null; try { dernierResto = localStorage.getItem('fidelite_dernier_resto'); } catch {}
   const slugBrut = (params.get('r') || dernierResto || 'demo').toLowerCase();
   const slug = /^[a-z0-9-]{3,40}$/.test(slugBrut) ? slugBrut : 'demo';
+  // Fiche d'installation propre au restaurant (nom, couleurs, icône) pour Android
+  document.querySelector('link[rel=manifest]').href = 'https://xyxxgzwxezztoigfiuui.supabase.co/functions/v1/manifest?r=' + encodeURIComponent(slug);
   const codeParrainUrl = (params.get('p') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
   const cleStockage = 'fidelite_carte_' + slug;
   let resto = null;
@@ -275,6 +277,7 @@
       $('restoInfo').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
       document.title = resto.nom + ' — Ma carte de fidélité';
       try { localStorage.setItem('fidelite_dernier_resto', slug); } catch {}
+      if (resto.icone_url && resto.icone_url.startsWith('https://xyxxgzwxezztoigfiuui.supabase.co/storage/v1/object/public/logos/')) $('iconeApple').href = resto.icone_url;
       document.querySelector('meta[name=apple-mobile-web-app-title]').setAttribute('content', resto.nom.slice(0, 20));
       if (resto.fond_url && resto.fond_url.startsWith('https://xyxxgzwxezztoigfiuui.supabase.co/storage/v1/object/public/fonds/')) {
         $('fond').style.backgroundImage = 'url("' + resto.fond_url.replace(/["\\]/g, '') + '")';

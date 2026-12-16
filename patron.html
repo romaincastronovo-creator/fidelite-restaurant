@@ -268,6 +268,11 @@
         <input type="text" id="rQuestion" maxlength="60" placeholder="Ex. Votre pizza préférée">
         <label for="rChoix">Choix proposés <span style="font-weight:400;color:#888">(un par ligne — vide = réponse libre)</span></label>
         <textarea id="rChoix" placeholder="Margherita&#10;4 fromages&#10;Calzone" style="min-height:100px"></textarea>
+        <label>Icône de l'appli client</label>
+        <div style="display:flex;align-items:center;gap:12px">
+          <canvas id="rIcone" width="192" height="192" style="width:72px;height:72px;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.15)"></canvas>
+          <p class="meta" style="margin:0">Créée automatiquement avec votre logo (ou vos initiales) et votre couleur principale. C'est l'icône que vos clients verront sur leur écran d'accueil.</p>
+        </div>
         <label>Aperçu de la carte client</label>
         <div id="rApercu" style="border-radius:14px;padding:14px;text-align:center">
           <img id="rApercuLogo" class="hidden" alt="" style="max-height:48px;max-width:48px;border-radius:8px">
@@ -1070,7 +1075,7 @@
     afficherLogo(resto.logo_url);
     fondBlob = null; fondRetire = false; $('rFond').value = ''; afficherFond(resto.fond_url);
     $('lienInscription').value = BASE_SITE + 'carte.html?r=' + encodeURIComponent(resto.slug);
-    apercuResto();
+    apercuResto(); apercuIcone();
   }
   function afficherLogo(src) {
     ['rLogoApercu', 'rApercuLogo'].forEach(id => { const i = $(id); if (src) { i.src = src; i.classList.remove('hidden'); } else { i.removeAttribute('src'); i.classList.add('hidden'); } });
@@ -1098,6 +1103,49 @@
   });
   $('rFondRetirer').addEventListener('click', () => { fondBlob = null; fondRetire = true; $('rFond').value = ''; afficherFond(null); });
 
+  // ---------- icône de l'appli client (générée sur l'appareil, puis envoyée avec les réglages) ----------
+  async function sourceLogo() {
+    if (logoBlob) return await createImageBitmap(logoBlob);
+    if (logoRetire || !resto.logo_url) return null;
+    try { const r = await fetch(resto.logo_url, { credentials: 'omit' }); return r.ok ? await createImageBitmap(await r.blob()) : null; } catch { return null; }
+  }
+  function initiales(nom) {
+    const mots = String(nom || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+    return ((mots[0] || '?')[0] + (mots[1] ? mots[1][0] : (mots[0] || '')[1] || '')).toUpperCase();
+  }
+  function dessinerIcone(cv, taille, couleur, logo, nom) {
+    cv.width = taille; cv.height = taille;
+    const x = cv.getContext('2d');
+    x.fillStyle = couleur; x.fillRect(0, 0, taille, taille);
+    if (logo) {
+      const m = taille * 0.14, w = taille - 2 * m;
+      x.fillStyle = '#fff';
+      x.beginPath(); if (x.roundRect) x.roundRect(m, m, w, w, taille * 0.12); else x.rect(m, m, w, w); x.fill();
+      const p = taille * 0.24, zone = taille - 2 * p, e = Math.min(zone / logo.width, zone / logo.height);
+      const lw = logo.width * e, lh = logo.height * e;
+      x.drawImage(logo, (taille - lw) / 2, (taille - lh) / 2, lw, lh);
+    } else {
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = '800 ' + Math.round(taille * 0.4) + 'px system-ui, -apple-system, sans-serif';
+      x.fillText(initiales(nom), taille / 2, taille * 0.53);
+    }
+  }
+  async function apercuIcone() {
+    dessinerIcone($('rIcone'), 192, couleurSure($('rC1').value, '#c0392b'), await sourceLogo(), $('rNom').value.trim() || resto.nom);
+  }
+  async function genererIcones(nom, couleur) {
+    const logo = await sourceLogo(), sortie = {};
+    for (const [cle, t] of [['icone_url', 512], ['icone_petite_url', 192]]) {
+      const cv = document.createElement('canvas'); dessinerIcone(cv, t, couleur, logo, nom);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      const chemin = resto.id + '/icone-' + crypto.randomUUID() + '-' + t + '.png';
+      const rep = await fetch(SUPABASE_URL + '/storage/v1/object/logos/' + chemin, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jetonValide(), 'Content-Type': 'image/png' }, body: blob, credentials: 'omit' });
+      if (!rep.ok) throw new Error('Création de l\'icône impossible.');
+      sortie[cle] = SUPABASE_URL + '/storage/v1/object/public/logos/' + chemin;
+    }
+    return sortie;
+  }
+
   function apercuResto() {
     const c1 = couleurSure($('rC1').value, '#c0392b'), c2 = couleurSure($('rC2').value, '#f5f0e6');
     const n = Math.max(3, Math.min(30, parseInt($('rTampons').value, 10) || 10));
@@ -1108,6 +1156,7 @@
     for (let i = 0; i < n; i++) { const d = document.createElement('span'); d.style.cssText = 'width:22px;height:22px;border-radius:50%;border:2px ' + (i < 3 ? 'solid' : 'dashed') + ' ' + c1 + ';background:' + (i < 3 ? c1 : 'transparent'); t.appendChild(d); }
   }
   ['rNom', 'rC1', 'rC2', 'rTampons', 'rRecompense'].forEach(id => $(id).addEventListener('input', apercuResto));
+  ['rNom', 'rC1'].forEach(id => $(id).addEventListener('input', () => apercuIcone()));
   $('rLogo').addEventListener('change', async () => {
     const f = $('rLogo').files[0]; if (!f) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return msg($('msgResto'), 'Format accepté : JPG, PNG ou WebP.');
@@ -1118,10 +1167,10 @@
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       logoBlob = await new Promise(r => c.toBlob(r, 'image/png'));
       if (logoBlob.size > 1048576) { logoBlob = null; return msg($('msgResto'), 'Logo trop lourd, essayez une image plus simple.'); }
-      logoRetire = false; afficherLogo(URL.createObjectURL(logoBlob)); $('msgResto').textContent = '';
+      logoRetire = false; afficherLogo(URL.createObjectURL(logoBlob)); apercuIcone(); $('msgResto').textContent = '';
     } catch { msg($('msgResto'), 'Impossible de lire cette image.'); }
   });
-  $('rLogoRetirer').addEventListener('click', () => { logoBlob = null; logoRetire = true; $('rLogo').value = ''; afficherLogo(null); });
+  $('rLogoRetirer').addEventListener('click', () => { logoBlob = null; logoRetire = true; $('rLogo').value = ''; afficherLogo(null); apercuIcone(); });
 
   $('btnResto').addEventListener('click', async () => {
     const nom = $('rNom').value.trim(), recompense = $('rRecompense').value.trim();
@@ -1159,6 +1208,7 @@
         if (!rep.ok) throw new Error('Envoi de la photo de fond impossible.');
         valeurs.fond_url = SUPABASE_URL + '/storage/v1/object/public/fonds/' + chemin;
       } else if (fondRetire) valeurs.fond_url = null;
+      Object.assign(valeurs, await genererIcones(valeurs.nom, valeurs.couleur_principale));
       await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
       Object.assign(resto, valeurs);
       logoBlob = null; logoRetire = false; fondBlob = null; fondRetire = false;
