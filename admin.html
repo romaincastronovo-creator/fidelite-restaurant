@@ -112,7 +112,8 @@
   'use strict';
   const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
-  const CLE_SESSION = 'fidelite_admin_session';
+  const MODE_APPLI = new URLSearchParams(location.search).get('app') === '1';
+  const CLE_SESSION = MODE_APPLI ? 'fidelite_app_session' : 'fidelite_admin_session';
   const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const $ = (id) => document.getElementById(id);
   let session = null;
@@ -129,6 +130,8 @@
   async function jeton() {
     if (!session) throw new Error('Non connecté');
     if (session.expires_at - 60 < Date.now() / 1000) {
+      const autre = charger();
+      if (autre && autre.expires_at - 60 >= Date.now() / 1000) { session = autre; return session.access_token; }
       try { const e = session.email; sauver(Object.assign(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }), { email: e })); }
       catch { deconnecter(); throw new Error('Session expirée'); }
     }
@@ -172,6 +175,7 @@
   async function demarrer() {
     if (!(await rpc('est_admin'))) { sauver(null); $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden'); return msg($('msgLogin'), 'Ce compte n\'est pas administrateur.'); }
     $('moiEmail').textContent = session.email || '';
+    if (MODE_APPLI) $('btnLogout').classList.add('hidden');
     $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
     await chargerRestos();
   }

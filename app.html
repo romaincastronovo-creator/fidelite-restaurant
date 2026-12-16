@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; frame-src 'self'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+<link rel="manifest" href="manifest-app.json">
+<link rel="apple-touch-icon" href="icones/app-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fidélité">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#1d1d1d">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Programme fidélité — Mon appli</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #eef0f3; color: #1d1d1d; display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+  h1 { margin: 0; font-size: 1.4rem; }
+  label { display: block; font-size: .9rem; margin: 12px 0 5px; font-weight: 500; }
+  input, select { width: 100%; padding: 12px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; color: inherit; }
+  button { padding: 12px 14px; border: 0; border-radius: 12px; background: #1d1d1d; color: #fff; font-size: .95rem; font-weight: 600; cursor: pointer; }
+  button.grey { background: #eee; color: #333; }
+  button.full { width: 100%; margin-top: 14px; }
+  .msg { margin-top: 10px; font-size: .95rem; min-height: 1.2em; }
+  .err { color: #b00020; } .ok { color: #1b7f3a; }
+  .meta { color: #666; font-size: .9rem; line-height: 1.5; }
+
+  /* barre du haut + onglets */
+  header { background: #1d1d1d; color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 0; }
+  .barre { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .barre b { font-size: 1.05rem; }
+  .barre .moi { font-size: .8rem; opacity: .7; margin-right: 8px; }
+  .barre button { background: #333; padding: 8px 12px; font-size: .85rem; }
+  nav { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; }
+  nav button { background: transparent; color: #bbb; border-radius: 12px 12px 0 0; padding: 12px 18px; font-size: 1rem; white-space: nowrap; }
+  nav button.actif { background: #eef0f3; color: #1d1d1d; }
+
+  /* contenu */
+  #vueApp { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .panneau { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .outils { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; background: #fff; border-bottom: 1px solid #e3e3e3; }
+  .outils select, .outils input { width: auto; flex: 1; min-width: 180px; padding: 10px; }
+  .outils .meta { flex-basis: 100%; margin: 0; }
+  iframe { flex: 1; width: 100%; border: 0; background: #eef0f3; min-height: 0; }
+  .vide { margin: 30px auto; max-width: 520px; text-align: center; }
+
+  /* onglet client : liste à gauche, carte à droite (en colonne sur petit écran) */
+  .client-corps { flex: 1; display: flex; min-height: 0; }
+  .liste { width: 340px; max-width: 45%; overflow-y: auto; background: #fff; border-right: 1px solid #e3e3e3; -webkit-overflow-scrolling: touch; }
+  .ligne { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .ligne:hover, .ligne.choisi { background: #f3f4f7; }
+  .ligne b { display: block; }
+  .ligne span { font-size: .85rem; color: #666; overflow-wrap: anywhere; }
+  .client-corps iframe { flex: 1; }
+  @media (max-width: 700px) {
+    .client-corps { flex-direction: column; }
+    .liste { width: 100%; max-width: none; max-height: 35vh; border-right: 0; border-bottom: 1px solid #e3e3e3; }
+  }
+</style>
+</head>
+<body>
+  <!-- connexion -->
+  <section id="vueLogin" class="hidden" style="padding:16px">
+    <div class="card" style="max-width:420px;margin:40px auto">
+      <h1>Mon appli fidélité</h1>
+      <p class="meta" style="margin:6px 0 0">Tout le programme au même endroit : administration, espaces patron, cartes clients et présentation. Réservé à l'administrateur.</p>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username">
+      <label for="loginMdp">Mot de passe</label>
+      <input id="loginMdp" type="password" autocomplete="current-password">
+      <button class="full" id="btnLogin">Se connecter</button>
+      <div class="msg" id="msgLogin"></div>
+      <p class="meta" style="margin-top:16px"><b>L'installer sur l'iPad :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l'écran d'accueil ». L'appli s'ouvre ensuite en plein écran, comme une vraie appli.</p>
+    </div>
+  </section>
+
+  <section id="vueApp" class="hidden">
+    <header>
+      <div class="barre">
+        <b>Mon appli fidélité</b>
+        <div><span class="moi" id="moiEmail"></span><button id="btnLogout">Déconnexion</button></div>
+      </div>
+      <nav>
+        <button data-onglet="admin" class="actif">Administrateur</button>
+        <button data-onglet="patron">Patron</button>
+        <button data-onglet="client">Client</button>
+        <button data-onglet="presentation">Présentation</button>
+      </nav>
+    </header>
+
+    <div class="panneau" id="ongletAdmin">
+      <iframe id="cadreAdmin" title="Administration"></iframe>
+    </div>
+
+    <div class="panneau hidden" id="ongletPatron">
+      <div class="outils">
+        <select id="patronResto" aria-label="Restaurant"></select>
+        <button class="grey" id="patronRecharger">↻ Recharger</button>
+        <p class="meta">Vous voyez l'espace patron exactement comme le patron de ce restaurant, et vous pouvez agir à sa place (tampons, mails, réglages…).</p>
+      </div>
+      <iframe id="cadrePatron" title="Espace patron" allow="camera"></iframe>
+    </div>
+
+    <div class="panneau hidden" id="ongletClient">
+      <div class="outils">
+        <select id="clientResto" aria-label="Restaurant"></select>
+        <input id="clientCherche" type="search" placeholder="Rechercher un client (prénom, email)">
+        <button class="grey" id="btnInscription">Page d'inscription</button>
+        <p class="meta">Touchez un client pour voir sa carte comme lui la voit. Rien n'est enregistré sur cet iPad.</p>
+      </div>
+      <div class="client-corps">
+        <div class="liste" id="listeClients"></div>
+        <iframe id="cadreClient" title="Carte du client"></iframe>
+      </div>
+    </div>
+
+    <div class="panneau hidden" id="ongletPresentation">
+      <iframe id="cadrePresentation" title="Présentation"></iframe>
+    </div>
+  </section>
+
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+  // Une seule connexion partagée avec les pages ouvertes dans l'appli (admin.html?app=1, patron.html?app=1)
+  const CLE_SESSION = 'fidelite_app_session';
+  const $ = (id) => document.getElementById(id);
+  let session = null;
+  let restos = [];
+  let clients = [];
+
+  // ---------- session ----------
+  const charger = () => { try { return JSON.parse(localStorage.getItem(CLE_SESSION) || 'null'); } catch { return null; } };
+  const sauver = (s) => { session = s; try { s ? localStorage.setItem(CLE_SESSION, JSON.stringify(s)) : localStorage.removeItem(CLE_SESSION); } catch {} };
+  async function auth(chemin, corps) {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/' + chemin, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify(corps), credentials: 'omit' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error_description || d.msg || 'Connexion impossible');
+    return { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (d.expires_in || 3600), email: d.user && d.user.email };
+  }
+  async function jeton() {
+    if (!session) throw new Error('Non connecté');
+    if (session.expires_at - 60 < Date.now() / 1000) {
+      const autre = charger(); // une page de l'appli a peut-être déjà renouvelé la connexion
+      if (autre && autre.expires_at - 60 >= Date.now() / 1000) { session = autre; return session.access_token; }
+      try { const e = session.email; sauver(Object.assign(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }), { email: e })); }
+      catch { deconnecter(); throw new Error('Session expirée'); }
+    }
+    return session.access_token;
+  }
+  async function api(chemin, options = {}) {
+    const r = await fetch(SUPABASE_URL + chemin, { ...options, headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jeton() }, credentials: 'omit', cache: 'no-store' });
+    const d = await r.json().catch(() => null);
+    if (r.status === 401) { deconnecter(); throw new Error('Session expirée'); }
+    if (!r.ok) throw new Error((d && (d.message || d.msg)) || 'Erreur');
+    return d;
+  }
+  const rpc = (f, corps) => api('/rest/v1/rpc/' + f, { method: 'POST', body: JSON.stringify(corps || {}) });
+  const msg = (el, t, ok) => { el.textContent = t; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+
+  // ---------- connexion ----------
+  $('btnLogin').addEventListener('click', async () => {
+    const b = $('btnLogin'); b.disabled = true;
+    try { sauver(await auth('token?grant_type=password', { email: $('loginEmail').value.trim(), password: $('loginMdp').value })); $('loginMdp').value = ''; await demarrer(); }
+    catch (e) { msg($('msgLogin'), e.message === 'Invalid login credentials' ? 'Email ou mot de passe incorrect.' : e.message); }
+    finally { b.disabled = false; }
+  });
+  $('loginMdp').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+  function deconnecter() {
+    sauver(null);
+    ['cadreAdmin', 'cadrePatron', 'cadreClient', 'cadrePresentation'].forEach(id => { $(id).removeAttribute('src'); delete $(id).dataset.charge; });
+    $('vueApp').classList.add('hidden'); $('vueLogin').classList.remove('hidden');
+  }
+  $('btnLogout').addEventListener('click', deconnecter);
+
+  // ---------- onglets ----------
+  const ONGLETS = { admin: 'ongletAdmin', patron: 'ongletPatron', client: 'ongletClient', presentation: 'ongletPresentation' };
+  function ouvrir(nom) {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('actif', b.dataset.onglet === nom));
+    Object.entries(ONGLETS).forEach(([k, id]) => $(id).classList.toggle('hidden', k !== nom));
+    if (nom === 'admin' && !$('cadreAdmin').dataset.charge) { $('cadreAdmin').src = 'admin.html?app=1'; $('cadreAdmin').dataset.charge = '1'; }
+    if (nom === 'patron' && !$('cadrePatron').dataset.charge) ouvrirPatron();
+    if (nom === 'client' && !$('listeClients').dataset.charge) chargerClients();
+    if (nom === 'presentation' && !$('cadrePresentation').dataset.charge) { $('cadrePresentation').src = 'index.html'; $('cadrePresentation').dataset.charge = '1'; }
+    try { sessionStorage.setItem('fidelite_app_onglet', nom); } catch {}
+  }
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', async () => {
+    // en revenant sur Patron ou Client, la liste des restaurants est relue (un restaurant a pu être créé)
+    if (b.dataset.onglet === 'patron' || b.dataset.onglet === 'client') await chargerRestos().catch(() => {});
+    ouvrir(b.dataset.onglet);
+  }));
+
+  // ---------- restaurants ----------
+  function remplirSelect(sel) {
+    const avant = sel.value;
+    sel.replaceChildren(...restos.map(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.nom + (r.actif ? '' : ' (désactivé)') + ' — ' + r.nb_clients + ' client' + (r.nb_clients > 1 ? 's' : ''); return o; }));
+    if (restos.some(r => r.id === avant)) sel.value = avant;
+  }
+  async function chargerRestos() {
+    restos = (await rpc('admin_restaurants')) || [];
+    remplirSelect($('patronResto')); remplirSelect($('clientResto'));
+  }
+  const restoDe = (id) => restos.find(r => r.id === id);
+
+  // ---------- onglet Patron ----------
+  function ouvrirPatron() {
+    const id = $('patronResto').value;
+    if (!id) return;
+    $('cadrePatron').src = 'patron.html?app=1&resto=' + encodeURIComponent(id);
+    $('cadrePatron').dataset.charge = '1';
+  }
+  $('patronResto').addEventListener('change', ouvrirPatron);
+  $('patronRecharger').addEventListener('click', ouvrirPatron);
+
+  // ---------- onglet Client ----------
+  async function chargerClients() {
+    const id = $('clientResto').value;
+    $('listeClients').dataset.charge = '1';
+    $('cadreClient').removeAttribute('src');
+    if (!id) return afficherClients();
+    try {
+      clients = (await api('/rest/v1/clients?select=prenom,email,tampons,carte_token,derniere_visite&restaurant_id=eq.' + encodeURIComponent(id) + '&order=derniere_visite.desc.nullslast&limit=1000')) || [];
+    } catch (e) { clients = []; }
+    afficherClients();
+  }
+  function afficherClients() {
+    const q = $('clientCherche').value.trim().toLowerCase();
+    const r = restoDe($('clientResto').value);
+    const liste = clients.filter(c => !q || (c.prenom || '').toLowerCase().includes(q) || (c.email || '').toLowerCase().includes(q));
+    const lignes = liste.map(c => {
+      const d = document.createElement('div'); d.className = 'ligne';
+      const b = document.createElement('b'); b.textContent = (c.prenom || '—') + ' · ' + c.tampons + ' tampon' + (c.tampons > 1 ? 's' : '');
+      const s = document.createElement('span'); s.textContent = c.email || '';
+      d.append(b, s);
+      d.addEventListener('click', () => {
+        document.querySelectorAll('#listeClients .ligne').forEach(l => l.classList.remove('choisi'));
+        d.classList.add('choisi');
+        // le jeton de la carte passe après # : il n'est jamais envoyé à un serveur
+        $('cadreClient').src = 'carte.html?r=' + encodeURIComponent(r.slug) + '&apercu=1&n=' + Date.now() + '#t=' + c.carte_token;
+      });
+      return d;
+    });
+    if (!lignes.length) { const v = document.createElement('p'); v.className = 'meta'; v.style.padding = '14px'; v.textContent = clients.length ? 'Aucun client ne correspond.' : 'Aucun client dans ce restaurant pour le moment.'; lignes.push(v); }
+    $('listeClients').replaceChildren(...lignes);
+  }
+  $('clientResto').addEventListener('change', chargerClients);
+  $('clientCherche').addEventListener('input', afficherClients);
+  $('btnInscription').addEventListener('click', () => {
+    const r = restoDe($('clientResto').value); if (!r) return;
+    document.querySelectorAll('#listeClients .ligne').forEach(l => l.classList.remove('choisi'));
+    $('cadreClient').src = 'carte.html?r=' + encodeURIComponent(r.slug) + '&apercu=1&n=' + Date.now();
+  });
+
+  // ---------- démarrage ----------
+  async function demarrer() {
+    if ((await rpc('est_admin')) !== true) {
+      sauver(null); $('vueApp').classList.add('hidden'); $('vueLogin').classList.remove('hidden');
+      return msg($('msgLogin'), "Cette appli est réservée à l'administrateur. Les patrons utilisent leur espace patron.");
+    }
+    $('moiEmail').textContent = session.email || '';
+    $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
+    await chargerRestos();
+    let onglet = 'admin'; try { onglet = sessionStorage.getItem('fidelite_app_onglet') || 'admin'; } catch {}
+    ouvrir(ONGLETS[onglet] ? onglet : 'admin');
+  }
+  session = charger();
+  if (session) demarrer().catch(() => { sauver(null); $('vueLogin').classList.remove('hidden'); });
+  else $('vueLogin').classList.remove('hidden');
+})();
+</script>
+</body>
+</html>

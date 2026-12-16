@@ -322,7 +322,11 @@
   'use strict';
   const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
-  const CLE_SESSION = 'fidelite_patron_session';
+  // Dans la grande appli (app.html), les pages partagent une seule connexion.
+  const MODE_APPLI = new URLSearchParams(location.search).get('app') === '1';
+  const CLE_SESSION = MODE_APPLI ? 'fidelite_app_session' : 'fidelite_patron_session';
+  // L'administrateur peut ouvrir l'espace d'un restaurant précis : patron.html?resto=<id>
+  const RESTO_CHOISI = (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.exec(new URLSearchParams(location.search).get('resto') || '') || [null])[0];
   // QR de carte : nouveau format (lien …/patron.html#carte=TOKEN) et ancien format (FIDELITE:TOKEN)
   const QR_RE = /(?:^FIDELITE:|\/patron\.html#carte=)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
   let carteEnAttente = null;
@@ -358,6 +362,8 @@
   async function jetonValide() {
     if (!session) throw new Error('non connecté');
     if (session.expires_at - 60 < Date.now() / 1000) {
+      const autre = chargerSession(); // une autre page de l'appli a peut-être déjà renouvelé la connexion
+      if (autre && autre.expires_at - 60 >= Date.now() / 1000) { session = autre; return session.access_token; }
       try { sauverSession(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token })); }
       catch { deconnecter(); throw new Error('Session expirée, reconnectez-vous.'); }
     }
@@ -462,14 +468,15 @@
 
   // ---------- chargement ----------
   async function demarrerApp() {
-    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour,mails_parrainage_actifs,owner_id&order=created_at&limit=1');
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour,mails_parrainage_actifs,owner_id&order=created_at&limit=1' + (RESTO_CHOISI ? '&id=eq.' + RESTO_CHOISI : ''));
     if (!restos || !restos.length) {
-      sauverSession(null);
+      if (!MODE_APPLI) sauverSession(null);
       $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
       return msg($('msgLogin'), "Ce compte n'est relié à aucun restaurant. Contactez votre administrateur.");
     }
     resto = restos[0];
-    estPatron = resto.owner_id === monId();
+    estPatron = resto.owner_id === monId() || (!!RESTO_CHOISI && await rpc('est_admin', {}).catch(() => false) === true);
+    if (MODE_APPLI) $('btnLogout').classList.add('hidden');
     document.querySelectorAll('.patron-seul').forEach(e => e.classList.toggle('hidden', !estPatron));
     document.documentElement.style.setProperty('--c1', couleurSure(resto.couleur_principale, '#c0392b'));
     document.documentElement.style.setProperty('--c2', couleurSure(resto.couleur_secondaire, '#f5f0e6'));
@@ -739,7 +746,7 @@
   }
 
   async function chargerModeles() {
-    const rows = await rpc('mes_modeles_mails', {});
+    const rows = await rpc('mes_modeles_mails', { p_resto: resto.id });
     modelesMails = {}; (rows || []).forEach(m => { modelesMails[m.type] = m; });
   }
 
@@ -909,7 +916,7 @@
         await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(valeurs) });
         Object.assign(resto, valeurs);
       }
-      await rpc('enregistrer_modele_mail', { p_type: t.type, p_sujet: sujet, p_titre: titre, p_corps: corps, p_bouton: btn, p_image_url: ph.url });
+      await rpc('enregistrer_modele_mail', { p_type: t.type, p_sujet: sujet, p_titre: titre, p_corps: corps, p_bouton: btn, p_image_url: ph.url, p_resto: resto.id });
       await chargerModeles();
       msg(m, 'Enregistré.', true);
     } catch (e) { msg(m, e.message); }
@@ -920,7 +927,7 @@
     if (bouton.dataset.confirm !== '1') { bouton.dataset.confirm = '1'; bouton.textContent = 'Confirmer : effacer mes modifications ?'; setTimeout(() => { bouton.dataset.confirm = ''; bouton.textContent = 'Revenir au texte d\'origine'; }, 5000); return; }
     bouton.disabled = true;
     try {
-      await rpc('reinitialiser_modele_mail', { p_type: t.type });
+      await rpc('reinitialiser_modele_mail', { p_type: t.type, p_resto: resto.id });
       await chargerModeles();
       const ouvert = t.type;
       construireEditeurs();
@@ -1028,7 +1035,7 @@
     b.dataset.confirm = ''; b.textContent = 'Envoi…'; b.disabled = true;
     try {
       const image = await envoyerPhoto();
-      await rpc('programmer_campagne', { p_titre: c.titre, p_message: c.message, p_image_url: image, p_envoi_prevu_at: c.quand });
+      await rpc('programmer_campagne', { p_titre: c.titre, p_message: c.message, p_image_url: image, p_envoi_prevu_at: c.quand, p_resto: resto.id });
       msg($('msgCampagne'), c.quand ? '✓ Campagne programmée pour le ' + dateHeure(c.quand) + '.' : '✓ Campagne lancée : les mails partent dans quelques minutes.', true);
       $('campTitre').value = ''; $('campMessage').value = ''; $('campPhoto').value = ''; photoBlob = null;
       $('photoApercu').classList.add('hidden'); $('apercu').classList.add('hidden');
@@ -1361,7 +1368,7 @@
     if (retour) { ouvrirNouveauMdp(retour); return; }
     session = chargerSession();
     if (session && session.refresh_token) {
-      try { await demarrerApp(); return; } catch { sauverSession(null); }
+      try { await demarrerApp(); return; } catch { if (!MODE_APPLI) sauverSession(null); }
     }
     $('vueLogin').classList.remove('hidden');
   })();

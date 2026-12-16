@@ -199,7 +199,9 @@
   const $ = (id) => document.getElementById(id);
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const params = new URLSearchParams(location.search);
-  let dernierResto = null; try { dernierResto = localStorage.getItem('fidelite_dernier_resto'); } catch {}
+  // Aperçu depuis la grande appli : on montre la carte d'un client sans rien enregistrer sur cet appareil.
+  const APERCU = params.get('apercu') === '1';
+  let dernierResto = null; if (!APERCU) try { dernierResto = localStorage.getItem('fidelite_dernier_resto'); } catch {}
   const slugBrut = (params.get('r') || dernierResto || 'demo').toLowerCase();
   const slug = /^[a-z0-9-]{3,40}$/.test(slugBrut) ? slugBrut : 'demo';
   // Fiche d'installation propre au restaurant (nom, couleurs, icône) pour Android
@@ -212,9 +214,9 @@
   let minuterie = null;
 
   // ---------- stockage ----------
-  function lireToken() { try { const t = localStorage.getItem(cleStockage); return t && UUID_RE.test(t) ? t : null; } catch { return null; } }
-  function ecrireToken(t) { try { localStorage.setItem(cleStockage, t); } catch {} }
-  function effacerToken() { try { localStorage.removeItem(cleStockage); } catch {} }
+  function lireToken() { if (APERCU) return null; try { const t = localStorage.getItem(cleStockage); return t && UUID_RE.test(t) ? t : null; } catch { return null; } }
+  function ecrireToken(t) { if (APERCU) return; try { localStorage.setItem(cleStockage, t); } catch {} }
+  function effacerToken() { if (APERCU) return; try { localStorage.removeItem(cleStockage); } catch {} }
 
   // Lien de récupération : le token est dans le # (jamais envoyé à un serveur), puis retiré de la barre d'adresse.
   function tokenDepuisHash() {
@@ -276,7 +278,7 @@
       $('restoNom').textContent = resto.nom;
       $('restoInfo').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
       document.title = resto.nom + ' — Ma carte de fidélité';
-      try { localStorage.setItem('fidelite_dernier_resto', slug); } catch {}
+      if (!APERCU) try { localStorage.setItem('fidelite_dernier_resto', slug); } catch {}
       if (resto.icone_url && resto.icone_url.startsWith('https://xyxxgzwxezztoigfiuui.supabase.co/storage/v1/object/public/logos/')) $('iconeApple').href = resto.icone_url;
       document.querySelector('meta[name=apple-mobile-web-app-title]').setAttribute('content', resto.nom.slice(0, 20));
       if (resto.fond_url && resto.fond_url.startsWith('https://xyxxgzwxezztoigfiuui.supabase.co/storage/v1/object/public/fonds/')) {
@@ -526,6 +528,7 @@
   // ---------- démarrage ----------
   (async () => {
     const tHash = tokenDepuisHash();
+    if (APERCU) $('btnSupprimerCarte').classList.add('hidden');
     if (!(await chargerRestaurant())) return;
     if (codeParrainUrl) $('parrain').value = codeParrainUrl;
     token = tHash || lireToken();
