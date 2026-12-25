@@ -64,6 +64,16 @@
   .switch span::before { content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
   .switch input:checked + span { background: var(--c1); }
   .switch input:checked + span::before { transform: translateX(22px); }
+  /* appli client : barre d'onglets en bas */
+  body.app main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .barre { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff; border-top: 1px solid #e6e6e6; padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
+  .barre button { flex: 1; margin: 0; padding: 9px 4px 8px; background: none; color: #999; border-radius: 0; font-size: .75rem; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .barre button span { font-size: 1.35rem; line-height: 1; }
+  .barre button.actif { color: var(--c1); }
+  .bandeau { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; box-shadow: 0 4px 20px rgba(0,0,0,.08); font-size: .9rem; }
+  .bandeau small { color: #666; }
+  body.hors-carte .bandeau { display: none !important; }
+  .bandeau button { width: auto; margin: 0; padding: 9px 14px; font-size: .9rem; }
 </style>
 </head>
 <body>
@@ -113,8 +123,14 @@
     </div>
   </section>
 
-  <!-- CARTE -->
+  <!-- CARTE : petite appli à 3 onglets (Ma carte / Inviter / Moi) -->
   <div id="blocCarte" class="hidden">
+    <div class="bandeau hidden" id="blocInstaller">
+      <span>📲 <b>Installer l'appli</b><br><small id="aideInstaller"></small></span>
+      <button id="btnInstaller" class="hidden">Installer</button>
+    </div>
+
+    <div class="vue" id="vueCarte">
     <section class="card">
       <div class="banniere hidden" aria-hidden="true"></div>
       <div class="hello">
@@ -124,14 +140,14 @@
       <div class="stamps" id="stamps"></div>
       <div class="reward" id="cReward"></div>
     </section>
-
     <section class="card qrwrap">
-      <h2>Ma carte</h2>
-      <canvas id="qr" width="220" height="220" aria-label="QR code de ma carte"></canvas>
+            <canvas id="qr" width="220" height="220" aria-label="QR code de ma carte"></canvas>
       <p class="hint">À montrer en caisse</p>
       <button class="ghost" id="btnRafraichir">Rafraîchir</button>
     </section>
+    </div>
 
+    <div class="vue hidden" id="vueInviter">
     <section class="card center">
       <h2>Parrainez un ami</h2>
       <p class="sub" style="margin:0" id="parrainTexte"></p>
@@ -139,7 +155,9 @@
       <button id="btnPartager">Partager mon code</button>
       <div class="msg" id="msgPartage"></div>
     </section>
+    </div>
 
+    <div class="vue hidden" id="vueMoi">
     <section class="card">
       <h2>Mes préférences</h2>
       <div class="pref">
@@ -167,23 +185,24 @@
         <button class="ghost" id="btnSupprimerCarte" style="border-color:#b00020;color:#b00020">Supprimer ma carte</button>
       </div>
     </section>
-
     <section class="card center">
-      <div id="blocInstaller" class="hidden" style="margin-bottom:14px">
-        <h2>📲 Ajouter à l'écran d'accueil</h2>
-        <p class="sub" style="margin:0" id="aideInstaller"></p>
-        <button id="btnInstaller" class="hidden">Installer l'appli</button>
-      </div>
       <h2>Sauvegarder ma carte</h2>
       <p class="sub" style="margin:0">Lien privé, à garder pour vous</p>
       <button class="ghost" id="btnLien">Copier le lien</button>
       <div class="msg" id="msgLien"></div>
     </section>
+    <p class="foot"><a href="#" id="btnOublier" class="hidden">Se déconnecter</a></p>
+    </div>
+
+    <nav class="barre" id="barre">
+      <button class="actif" data-vue="vueCarte"><span>💳</span>Ma carte</button>
+      <button data-vue="vueInviter"><span>🎁</span>Inviter</button>
+      <button data-vue="vueMoi"><span>👤</span>Moi</button>
+    </nav>
   </div>
 
   <div class="loader" id="loader">Chargement…</div>
 
-  <p class="foot"><a href="#" id="btnOublier" class="hidden">Se déconnecter</a></p>
 </main>
 
 <script src="js/qrcode.js"></script>
@@ -246,7 +265,20 @@
   // ---------- affichage ----------
   function message(el, texte, ok) { el.textContent = texte; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
   function couleurSure(c, d) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : d; }
-  function montrer(id) { ['blocInscription', 'blocCarte', 'loader'].forEach(x => $(x).classList.toggle('hidden', x !== id)); $('btnOublier').classList.toggle('hidden', id !== 'blocCarte'); }
+  function montrer(id) {
+    ['blocInscription', 'blocCarte', 'loader'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+    $('btnOublier').classList.toggle('hidden', id !== 'blocCarte');
+    document.body.classList.toggle('app', id === 'blocCarte');
+    // en mode appli, l'en-tête du restaurant n'apparaît que sur l'onglet « Ma carte »
+    if (id !== 'blocCarte') ouvrirVue('vueCarte');
+  }
+  function ouvrirVue(v) {
+    ['vueCarte', 'vueInviter', 'vueMoi'].forEach(x => $(x).classList.toggle('hidden', x !== v));
+    document.querySelectorAll('#barre button').forEach(b => b.classList.toggle('actif', b.dataset.vue === v));
+    document.body.classList.toggle('hors-carte', v !== 'vueCarte'); // bandeau « Installer » seulement sur Ma carte
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('#barre button').forEach(b => b.addEventListener('click', () => ouvrirVue(b.dataset.vue)));
 
   function dessinerQR(texte) {
     const qr = qrcode(0, 'M');
