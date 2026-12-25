@@ -120,6 +120,7 @@
     </div>
 
     <div class="panneau hidden" id="ongletPresentation">
+      <div class="outils"><select id="presResto" aria-label="Présentation"></select></div>
       <iframe id="cadrePresentation" title="Présentation"></iframe>
     </div>
   </section>
@@ -188,7 +189,7 @@
     if (nom === 'admin' && !$('cadreAdmin').dataset.charge) { $('cadreAdmin').src = 'admin.html?app=1'; $('cadreAdmin').dataset.charge = '1'; }
     if (nom === 'patron' && (!$('cadrePatron').dataset.charge || !$('patronBloque').classList.contains('hidden'))) ouvrirPatron();
     if (nom === 'client' && (!$('listeClients').dataset.charge || !$('clientBloque').classList.contains('hidden'))) chargerClients();
-    if (nom === 'presentation' && !$('cadrePresentation').dataset.charge) { $('cadrePresentation').src = 'index.html'; $('cadrePresentation').dataset.charge = '1'; }
+    if (nom === 'presentation' && !$('cadrePresentation').dataset.charge) ouvrirPresentation();
     try { sessionStorage.setItem('fidelite_app_onglet', nom); } catch {}
   }
   document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', async () => {
@@ -206,6 +207,11 @@
   async function chargerRestos() {
     restos = (await rpc('admin_restaurants')) || [];
     remplirSelect($('patronResto')); remplirSelect($('clientResto'));
+    // présentation : générale ou personnalisée par restaurant (style et produits du commerce)
+    const avant = $('presResto').value;
+    const opts = [['', 'Présentation générale']].concat(restos.filter(r => r.actif).map(r => [r.slug, r.nom]));
+    $('presResto').replaceChildren(...opts.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
+    if (opts.some(([v]) => v === avant)) $('presResto').value = avant;
   }
   const restoDe = (id) => restos.find(r => r.id === id);
 
@@ -272,6 +278,13 @@
     document.querySelectorAll('#listeClients .ligne').forEach(l => l.classList.remove('choisi'));
     $('cadreClient').src = 'carte.html?r=' + encodeURIComponent(r.slug) + '&apercu=1&n=' + Date.now();
   });
+
+  function ouvrirPresentation() {
+    const v = $('presResto').value;
+    $('cadrePresentation').src = v ? 'presentation.html?r=' + encodeURIComponent(v) : 'index.html';
+    $('cadrePresentation').dataset.charge = '1';
+  }
+  $('presResto').addEventListener('change', ouvrirPresentation);
 
   // ---------- démarrage ----------
   async function demarrer() {

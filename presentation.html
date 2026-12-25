@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Programme de fidélité</title>
+<style>
+  :root { --c1: #1d1d1d; --c2: #f5f0e6; --titre: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d1d1d; background: #fff; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--titre); margin: 0; letter-spacing: -.01em; }
+  .hidden { display: none !important; }
+  section { padding: 64px 22px; }
+  .contenu { max-width: 980px; margin: 0 auto; }
+  .surtitre { text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; font-weight: 700; color: var(--c1); margin-bottom: 10px; }
+  h2 { font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.15; }
+  .intro { color: #555; font-size: 1.1rem; margin: 12px 0 0; max-width: 560px; }
+
+  /* haut de page */
+  .hero { position: relative; min-height: 88vh; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; background: var(--c1); overflow: hidden; }
+  .hero .photo { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  .hero .photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.65)); }
+  .hero .contenu { position: relative; }
+  .hero .logo { width: 108px; height: 108px; border-radius: 26px; background: #fff; object-fit: contain; padding: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .hero .emoji { font-size: 4.2rem; line-height: 1; }
+  .hero h1 { font-size: clamp(2.4rem, 7vw, 4.4rem); margin-top: 18px; line-height: 1.05; }
+  .hero p { font-size: clamp(1.1rem, 2.6vw, 1.45rem); margin: 14px auto 0; max-width: 620px; opacity: .92; }
+  .hero .badge { display: inline-block; margin-top: 26px; padding: 9px 18px; border-radius: 99px; background: rgba(255,255,255,.16); backdrop-filter: blur(6px); font-weight: 600; }
+  .defiler { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-size: .85rem; opacity: .75; }
+
+  /* le principe */
+  .etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-top: 34px; }
+  .etape { background: var(--c2); border-radius: 22px; padding: 26px 22px; }
+  .etape .ico { font-size: 2.2rem; }
+  .etape .num { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--c1); color: #fff; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; margin-bottom: 14px; }
+  .etape h3 { font-size: 1.2rem; margin-top: 12px; }
+  .etape p { color: #555; margin: 6px 0 0; line-height: 1.45; }
+
+  /* téléphone */
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  @media (max-width: 760px) { .duo { grid-template-columns: 1fr; } .duo .tel { order: -1; } }
+  .tel { justify-self: center; width: 280px; border-radius: 42px; background: #111; padding: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+  .ecran { border-radius: 32px; background: var(--c2); padding: 26px 16px 18px; min-height: 520px; }
+  .ecran .nom { text-align: center; font-family: var(--titre); font-weight: 800; color: var(--c1); font-size: 1.3rem; }
+  .ecran .regle { text-align: center; color: #666; font-size: .82rem; margin-top: 3px; }
+  .carte { background: #fff; border-radius: 18px; padding: 16px; margin-top: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.07); }
+  .carte .ligne { display: flex; justify-content: space-between; font-weight: 700; font-size: .95rem; }
+  .tampons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 12px; }
+  .tampon { aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--c1); opacity: .4; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+  .tampon.on { opacity: 1; border-style: solid; background: var(--c1); }
+  .reste { margin-top: 12px; background: var(--c2); border-radius: 10px; padding: 9px; text-align: center; font-size: .8rem; font-weight: 600; }
+  .qr { display: block; margin: 4px auto 0; width: 104px; height: 104px; border-radius: 8px; }
+  .liste { list-style: none; padding: 0; margin: 22px 0 0; }
+  .liste li { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #eee; font-size: 1.05rem; }
+  .liste li span { font-size: 1.4rem; }
+
+  /* automatique */
+  .fond2 { background: var(--c2); }
+  .auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-top: 30px; }
+  .mail { background: #fff; border-radius: 20px; padding: 22px; box-shadow: 0 6px 24px rgba(0,0,0,.05); }
+  .mail .ico { font-size: 1.8rem; }
+  .mail h3 { font-size: 1.05rem; margin-top: 10px; }
+  .mail p { color: #666; margin: 6px 0 0; font-size: .95rem; line-height: 1.4; }
+  .mail b { color: var(--c1); }
+
+  /* pour le patron */
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 30px; }
+  .case { border: 1px solid #eee; border-radius: 18px; padding: 20px; text-align: center; }
+  .case span { font-size: 1.9rem; display: block; }
+  .case b { display: block; margin-top: 8px; }
+
+  /* confiance + fin */
+  .confiance { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 26px; }
+  .confiance div { background: #fff; border-radius: 99px; padding: 11px 18px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.06); }
+  .fin { text-align: center; background: var(--c1); color: #fff; }
+  .fin h2 { color: #fff; }
+  .fin p { opacity: .85; font-size: 1.1rem; }
+  .bouton { display: inline-block; margin-top: 24px; background: #fff; color: var(--c1); text-decoration: none; font-weight: 700; padding: 16px 28px; border-radius: 14px; font-size: 1.05rem; }
+  footer { text-align: center; color: #888; font-size: .85rem; padding: 26px 20px 40px; }
+  .vide { min-height: 100vh; display: flex; align-items: center; justify-content: center; color: #777; text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+<div class="vide" id="attente">Chargement…</div>
+
+<div id="page" class="hidden">
+  <section class="hero">
+    <div class="photo hidden" id="heroPhoto"></div>
+    <div class="contenu">
+      <img class="logo hidden" id="heroLogo" alt="">
+      <div class="emoji" id="heroEmoji"></div>
+      <h1 id="heroNom"></h1>
+      <p id="heroAccroche"></p>
+      <div class="badge" id="heroRegle"></div>
+    </div>
+    <div class="defiler">↓</div>
+  </section>
+
+  <section>
+    <div class="contenu">
+      <div class="surtitre">Le principe</div>
+      <h2>Simple pour vos clients.<br>Rien à gérer pour vous.</h2>
+      <div class="etapes">
+        <div class="etape"><div class="num">1</div><div class="ico">📱</div><h3>Il scanne le QR</h3><p>Sa carte s'ouvre sur son téléphone. Sans application à télécharger.</p></div>
+        <div class="etape"><div class="num">2</div><div class="ico" id="etapeEmoji"></div><h3 id="etapeTampon"></h3><p>Vous scannez sa carte en caisse. Un geste, deux secondes.</p></div>
+        <div class="etape"><div class="num">3</div><div class="ico">🎁</div><h3 id="etapeRecompense"></h3><p>La récompense se valide en un clic, et la carte repart à zéro.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="contenu duo">
+      <div>
+        <div class="surtitre">Côté client</div>
+        <h2>Votre carte, à vos couleurs</h2>
+        <ul class="liste">
+          <li><span>🎨</span>Votre nom, votre logo, vos couleurs</li>
+          <li><span>📲</span>Installée comme une appli sur son téléphone</li>
+          <li><span>🔒</span>Impossible à perdre ou à oublier</li>
+          <li><span>🤝</span><span id="ligneParrain" style="font-size:inherit"></span></li>
+        </ul>
+      </div>
+      <div class="tel">
+        <div class="ecran">
+          <div class="nom" id="telNom"></div>
+          <div class="regle" id="telRegle"></div>
+          <div class="carte">
+            <div class="ligne"><span>Bonjour Sarah 👋</span><span id="telCompteur"></span></div>
+            <div class="tampons" id="telTampons"></div>
+            <div class="reste" id="telReste"></div>
+          </div>
+          <div class="carte" style="text-align:center">
+            <canvas class="qr" id="telQr" width="208" height="208"></canvas>
+            <div style="font-size:.75rem;color:#777;margin-top:8px">À montrer en caisse</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fond2">
+    <div class="contenu">
+      <div class="surtitre">Automatique</div>
+      <h2>Vos clients reviennent,<br>même quand vous êtes occupé</h2>
+      <p class="intro">Des mails envoyés au bon moment, à vos couleurs. Vous choisissez lesquels.</p>
+      <div class="auto">
+        <div class="mail"><div class="ico">🎂</div><h3>Anniversaire</h3><p><b id="mailCadeau"></b> le jour J.</p></div>
+        <div class="mail"><div class="ico">💌</div><h3>« Vous nous manquez »</h3><p id="mailAbsent"></p></div>
+        <div class="mail"><div class="ico">⭐</div><h3>« Plus que 2 tampons »</h3><p>Le petit coup de pouce pour revenir.</p></div>
+        <div class="mail"><div class="ico">📣</div><h3>Votre nouveauté</h3><p id="mailNouveau"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="contenu">
+      <div class="surtitre">Côté patron</div>
+      <h2>Tout votre commerce<br>dans une appli</h2>
+      <div class="grille">
+        <div class="case"><span>📷</span><b>Scanner</b></div>
+        <div class="case"><span>👥</span><b>Vos clients</b></div>
+        <div class="case"><span>📊</span><b>Statistiques</b></div>
+        <div class="case"><span>✉️</span><b>Vos mails</b></div>
+        <div class="case"><span>🧑‍🍳</span><b>Votre équipe</b></div>
+        <div class="case"><span>⚙️</span><b>Vos réglages</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fond2">
+    <div class="contenu" style="text-align:center">
+      <h2>Sans risque</h2>
+      <div class="confiance">
+        <div>✓ Essai gratuit</div>
+        <div>✓ Sans engagement</div>
+        <div>✓ Vos données restent à vous</div>
+        <div>✓ Conforme RGPD</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fin">
+    <div class="contenu">
+      <h2 id="finTitre"></h2>
+      <p>Essayez la carte comme un client.</p>
+      <a class="bouton" id="finLien" target="_blank" rel="noopener">Voir la carte</a>
+    </div>
+  </section>
+  <footer>Programme conçu par Romain Castronovo · étudiant ingénieur, Gramme (HELMo)</footer>
+</div>
+
+<script src="js/commerces.js"></script>
+<script src="js/qrcode.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+  const $ = (id) => document.getElementById(id);
+  const brut = (new URLSearchParams(location.search).get('r') || '').toLowerCase();
+  const slug = /^[a-z0-9-]{3,40}$/.test(brut) ? brut : '';
+  const couleur = (c, d) => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : d;
+  const imageSure = (u) => u && u.startsWith(SUPABASE_URL + '/storage/v1/object/public/');
+  // Style des titres selon le commerce : chaleureux (serif) pour café, boulangerie, traiteur… ; franc pour burger, bar, snack
+  const TITRES_SERIF = ['cafe', 'boulangerie', 'traiteur', 'restaurant', 'glacier'];
+
+  async function charger() {
+    if (!slug) { $('attente').textContent = 'Lien invalide.'; return; }
+    let r = null;
+    try {
+      const rep = await fetch(SUPABASE_URL + '/rest/v1/rpc/presentation_resto', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify({ p_slug: slug }), credentials: 'omit' });
+      r = ((await rep.json()) || [])[0] || null;
+    } catch {}
+    if (!r) { $('attente').textContent = 'Restaurant introuvable.'; return; }
+    const t = commerce(r.type_commerce);
+    const c1 = couleur(r.couleur_principale, '#1d1d1d'), c2 = couleur(r.couleur_secondaire, '#f5f0e6');
+    document.documentElement.style.setProperty('--c1', c1);
+    document.documentElement.style.setProperty('--c2', c2);
+    if (TITRES_SERIF.includes(r.type_commerce)) document.documentElement.style.setProperty('--titre', 'ui-serif, Georgia, "Times New Roman", serif');
+    document.title = r.nom + ' — Programme de fidélité';
+
+    // haut de page
+    if (imageSure(r.fond_url)) { $('heroPhoto').style.backgroundImage = 'url("' + r.fond_url + '")'; $('heroPhoto').classList.remove('hidden'); }
+    if (imageSure(r.logo_url)) { $('heroLogo').src = r.logo_url; $('heroLogo').classList.remove('hidden'); } else $('heroEmoji').textContent = t.emoji;
+    $('heroNom').textContent = r.nom;
+    $('heroAccroche').textContent = t.accroche;
+    $('heroRegle').textContent = r.tampons_requis + ' tampons = ' + r.recompense;
+
+    // principe
+    $('etapeEmoji').textContent = t.emoji;
+    $('etapeTampon').textContent = 'Un tampon par ' + t.produit;
+    $('etapeRecompense').textContent = r.recompense;
+
+    // téléphone
+    $('telNom').textContent = r.nom;
+    $('telRegle').textContent = r.tampons_requis + ' tampons = ' + r.recompense;
+    const fait = Math.max(1, Math.round(r.tampons_requis * 0.6));
+    $('telCompteur').textContent = fait + ' / ' + r.tampons_requis;
+    const g = $('telTampons');
+    for (let i = 0; i < r.tampons_requis; i++) { const d = document.createElement('div'); d.className = 'tampon' + (i < fait ? ' on' : ''); d.textContent = i < fait ? t.emoji : ''; g.appendChild(d); }
+    const reste = r.tampons_requis - fait;
+    $('telReste').textContent = 'Encore ' + reste + ' avant : ' + r.recompense;
+    $('ligneParrain').textContent = r.bonus_parrainage > 0 ? 'Parrainage : +' + r.bonus_parrainage + ' tampon' + (r.bonus_parrainage > 1 ? 's' : '') + ' pour le parrain' : 'Parrainage entre amis';
+
+    // mails
+    $('mailCadeau').textContent = r.cadeau_anniversaire || t.cadeau;
+    $('mailAbsent').textContent = 'Après ' + (r.jours_inactivite || 30) + ' jours sans visite.';
+    $('mailNouveau').textContent = '« ' + t.exemple + ' »';
+
+    // un vrai QR (vers la page d'inscription du restaurant)
+    const qr = qrcode(0, 'M'); qr.addData(location.origin + location.pathname.replace(/[^/]*$/, '') + 'carte.html?r=' + r.slug); qr.make();
+    const n = qr.getModuleCount(), m = 2, cv = $('telQr'), x = cv.getContext('2d'), tt = cv.width, cel = tt / (n + m * 2);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, tt, tt); x.fillStyle = '#111';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (qr.isDark(i, j)) x.fillRect(Math.floor((j + m) * cel), Math.floor((i + m) * cel), Math.ceil(cel), Math.ceil(cel));
+
+    $('finTitre').textContent = 'Prêt pour ' + r.nom + ' ' + t.emoji;
+    $('finLien').href = 'carte.html?r=' + encodeURIComponent(r.slug);
+
+    $('attente').classList.add('hidden'); $('page').classList.remove('hidden');
+  }
+  charger();
+})();
+</script>
+</body>
+</html>

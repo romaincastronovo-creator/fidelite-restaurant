@@ -220,7 +220,7 @@
     if (nom === 'Patron') charge('cadrePatron', 'patron.html?app=pro&resto=' + resto.id);
     if (nom === 'Clients') chargerClients();
     if (nom === 'Inscription') dessinerInscription();
-    if (nom === 'Presentation') charge('cadrePresentation', 'index.html');
+    if (nom === 'Presentation') charge('cadrePresentation', 'presentation.html?r=' + s);
   }
   document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => ouvrir(b.dataset.onglet)));
 

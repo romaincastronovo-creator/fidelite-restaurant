@@ -279,9 +279,10 @@
     const ouvrir = (url) => () => window.open(url, '_blank', 'noopener');
     const b1 = el('button', { className: 'grey petit', text: 'Page client' }); b1.addEventListener('click', ouvrir(lien));
     const b2 = el('button', { className: 'grey petit', text: 'Affiche' }); b2.addEventListener('click', ouvrir(BASE + 'affiche.html?r=' + encodeURIComponent(r.slug)));
+    const bPres = el('button', { className: 'grey petit', text: 'Présentation' }); bPres.addEventListener('click', ouvrir(BASE + 'presentation.html?r=' + encodeURIComponent(r.slug)));
     const b3 = el('button', { className: 'grey petit', text: r.actif ? 'Désactiver' : 'Réactiver' });
     confirmer(b3, r.actif ? 'Confirmer : désactiver ?' : 'Confirmer : réactiver ?', async () => { try { await rpc('admin_activer_restaurant', { p_id: r.id, p_actif: !r.actif }); await chargerRestos(); msg($('msgListe'), r.nom + (r.actif ? ' désactivé : sa page client ne s\'ouvre plus et aucun mail ne part.' : ' réactivé.'), true); } catch (e) { msg($('msgListe'), e.message); } });
-    boite.appendChild(el('div', { className: 'boutons' }, [b1, b2, b3]));
+    boite.appendChild(el('div', { className: 'boutons' }, [b1, b2, bPres, b3]));
 
     // --- patron ---
     const msgP = el('div', { className: 'msg' });
