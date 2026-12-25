@@ -1355,10 +1355,31 @@
     $('aucunMailPerso').classList.toggle('hidden', mailsPerso.length > 0);
     mailsPerso.forEach(mp => {
       const passe = mp.declencheur === 'date' && new Date(mp.envoi_le) < new Date();
+      const caseActif = el('input', { type: 'checkbox', checked: !!mp.actif, title: 'Activer / désactiver' });
+      const sw = el('label', { className: 'switch', title: 'Activer / désactiver' }, [caseActif, el('span')]);
+      const suppr = el('button', { type: 'button', className: 'grey', title: 'Supprimer', text: '🗑', style: 'padding:6px 10px;font-size:1rem;border-radius:10px' });
+      const etat = el('div', { className: 'sous', text: (!mp.actif ? 'Désactivé' : passe ? 'Parti' : 'Activé') + ' · ' + descQuand(mp) + (nb[mp.id] ? ' · ' + pluriel(nb[mp.id], 'envoi') : '') });
       const li = el('li', {}, [
-        el('div', {}, [el('div', { className: 'nom', text: mp.nom }), el('div', { className: 'sous', text: descQuand(mp) + (nb[mp.id] ? ' · ' + pluriel(nb[mp.id], 'envoi') : '') })]),
-        el('span', { className: 'statut ' + (!mp.actif ? 'annulee' : passe ? 'envoyee' : 'programmee'), text: !mp.actif ? 'Coupé' : passe ? 'Parti' : 'Activé' })
+        el('div', { style: 'min-width:0;flex:1' }, [el('div', { className: 'nom', text: mp.nom }), etat]),
+        el('div', { style: 'display:flex;align-items:center;gap:8px;flex-shrink:0' }, [sw, suppr])
       ]);
+      [sw, suppr].forEach(x => x.addEventListener('click', e => e.stopPropagation()));
+      caseActif.addEventListener('change', async () => {
+        caseActif.disabled = true;
+        try { await rpc('activer_mail_perso', { p_id: mp.id, p_actif: caseActif.checked }); mp.actif = caseActif.checked;
+          etat.textContent = (!mp.actif ? 'Désactivé' : passe ? 'Parti' : 'Activé') + ' · ' + descQuand(mp) + (nb[mp.id] ? ' · ' + pluriel(nb[mp.id], 'envoi') : '');
+          if (mailPersoOuvert && mailPersoOuvert.id === mp.id) $('mpActif').checked = mp.actif; }
+        catch (e) { caseActif.checked = !caseActif.checked; msg($('mpMsg'), e.message); }
+        finally { caseActif.disabled = false; }
+      });
+      suppr.addEventListener('click', async () => {
+        if (suppr.dataset.confirm !== '1') { suppr.dataset.confirm = '1'; suppr.textContent = 'Supprimer ?'; suppr.className = 'danger'; setTimeout(() => { suppr.dataset.confirm = ''; suppr.textContent = '🗑'; suppr.className = 'grey'; }, 4000); return; }
+        suppr.disabled = true;
+        try { await rpc('supprimer_mail_perso', { p_id: mp.id });
+          if (mailPersoOuvert && mailPersoOuvert.id === mp.id) { $('editeurPerso').classList.add('hidden'); mailPersoOuvert = null; }
+          await chargerMailsPerso(); }
+        catch (e) { suppr.disabled = false; msg($('mpMsg'), e.message); }
+      });
       li.addEventListener('click', () => ouvrirMailPerso(mp));
       ul.appendChild(li);
     });
