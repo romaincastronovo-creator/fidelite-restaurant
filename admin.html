@@ -44,6 +44,7 @@
   .acces { border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: .92rem; }
   .acces.ouvert { background: #e7f6ec; } .acces.ferme { background: #fff4e5; }
   code { background: #f3f3f3; padding: 1px 5px; border-radius: 5px; font-size: .85em; }
+  select { width: 100%; padding: 12px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; color: inherit; }
 </style>
 </head>
 <body>
@@ -69,12 +70,14 @@
 
     <div class="card">
       <h2>Nouveau restaurant</h2>
+      <label for="nType">Type de commerce</label>
+      <select id="nType"><option value="restaurant">Restaurant</option><option value="pizzeria">Pizzeria</option><option value="burger">Burger</option><option value="sushi">Sushi / japonais</option><option value="snack">Snack / kebab</option><option value="friterie">Friterie</option><option value="cafe">Café / salon de thé</option><option value="boulangerie">Boulangerie / pâtisserie</option><option value="glacier">Glacier</option><option value="bar">Bar</option><option value="traiteur">Traiteur</option><option value="autre">Autre commerce</option></select>
       <div class="grid">
         <div><label for="nNom">Nom</label><input id="nNom" maxlength="80" placeholder="Civico 290"></div>
         <div><label for="nSlug">Lien</label><input id="nSlug" maxlength="40" placeholder="civico-290"></div>
       </div>
       <div class="grid">
-        <div><label for="nRecompense">Récompense</label><input id="nRecompense" maxlength="120" value="Une pizza offerte"></div>
+        <div><label for="nRecompense">Récompense</label><input id="nRecompense" maxlength="120" value="Un plat offert"></div>
         <div><label for="nTampons">Tampons</label><input id="nTampons" type="number" min="3" max="30" value="10"></div>
       </div>
       <div class="grid">
@@ -98,6 +101,7 @@
   </section>
 </main>
 
+<script src="js/commerces.js"></script>
 <script>
 (() => {
   'use strict';
@@ -133,6 +137,10 @@
     const d = await r.json().catch(() => null);
     if (!r.ok) throw new Error((d && (d.message || d.msg)) || 'Erreur');
     return d;
+  }
+  async function patch(table, filtre, corps) {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/' + table + '?' + filtre, { method: 'PATCH', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jeton(), Prefer: 'return=minimal' }, body: JSON.stringify(corps), credentials: 'omit' });
+    if (!r.ok) { const d = await r.json().catch(() => null); throw new Error((d && d.message) || 'Erreur'); }
   }
   async function comptes(corps) {
     const r = await fetch(SUPABASE_URL + '/functions/v1/admin-comptes', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jeton() }, body: JSON.stringify(corps), credentials: 'omit' });
@@ -175,6 +183,8 @@
   const versSlug = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   $('nNom').addEventListener('input', () => { if (!$('nSlug').dataset.touche) $('nSlug').value = versSlug($('nNom').value); });
   $('nSlug').addEventListener('input', () => { $('nSlug').dataset.touche = '1'; });
+  // le type de commerce propose une récompense et un nombre de tampons
+  $('nType').addEventListener('change', () => { const t = commerce($('nType').value); $('nRecompense').value = t.recompense; $('nTampons').value = t.tampons; });
   $('btnCreer').addEventListener('click', async () => {
     const m = $('msgCreer'), b = $('btnCreer');
     const nom = $('nNom').value.trim(), slug = versSlug($('nSlug').value), email = $('nEmail').value.trim(), mdp = $('nMdp').value;
@@ -184,6 +194,9 @@
     b.disabled = true;
     try {
       const id = await rpc('admin_creer_restaurant', { p_nom: nom, p_slug: slug, p_recompense: $('nRecompense').value.trim(), p_tampons: parseInt($('nTampons').value, 10) || 10, p_couleur_principale: $('nC1').value, p_couleur_secondaire: $('nC2').value });
+      // textes adaptés au type de commerce (le patron pourra tout changer)
+      const t = commerce($('nType').value);
+      await patch('restaurants', 'id=eq.' + id, { type_commerce: $('nType').value, question_prefere: t.question, choix_prefere: t.choix, cadeau_anniversaire: t.cadeau });
       let texte = 'Restaurant créé.\nLien client : ' + BASE + 'carte.html?r=' + slug;
       if (email) { const r = await comptes({ action: 'creer_patron', restaurant_id: id, email, mot_de_passe: mdp }); texte += '\n' + r.message + ' (' + email + ').'; }
       msg(m, texte, true);

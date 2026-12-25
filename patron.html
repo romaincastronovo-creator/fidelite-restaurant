@@ -236,7 +236,7 @@
         <h2>Mettre un plat à la une</h2>
         <p class="meta" style="margin:0" id="nbDestinataires"></p>
         <label for="campTitre">Titre</label>
-        <input type="text" id="campTitre" maxlength="100" placeholder="Nouveau : la pizza truffe 🍕">
+        <input type="text" id="campTitre" maxlength="100" placeholder="Nouveau : le plat du chef">
         <label for="campMessage">Message</label>
         <textarea id="campMessage" maxlength="1500" placeholder="Le plat, le prix, jusqu'à quand"></textarea>
         <label for="campPhoto">Photo</label>
@@ -309,6 +309,8 @@
       </div>
       <div class="card">
         <h2>Mon restaurant</h2>
+        <label for="rType">Type de commerce</label>
+        <select id="rType" style="width:100%;padding:12px;border:1px solid #d5d5d5;border-radius:12px;font-size:1rem;background:#fff"><option value="restaurant">Restaurant</option><option value="pizzeria">Pizzeria</option><option value="burger">Burger</option><option value="sushi">Sushi / japonais</option><option value="snack">Snack / kebab</option><option value="friterie">Friterie</option><option value="cafe">Café / salon de thé</option><option value="boulangerie">Boulangerie / pâtisserie</option><option value="glacier">Glacier</option><option value="bar">Bar</option><option value="traiteur">Traiteur</option><option value="autre">Autre commerce</option></select>
         <label for="rNom">Nom</label>
         <input type="text" id="rNom" maxlength="80">
         <label>Logo</label>
@@ -330,15 +332,15 @@
           <div><label for="rBonus">Bonus parrainage</label><input type="number" id="rBonus" min="0" max="10"></div>
         </div>
         <label for="rRecompense">Récompense</label>
-        <input type="text" id="rRecompense" maxlength="120" placeholder="Une pizza offerte">
+        <input type="text" id="rRecompense" maxlength="120" placeholder="Un plat offert">
         <div class="pref" style="margin-top:10px">
           <div><strong>Demander le plat préféré</strong></div>
           <label class="switch"><input type="checkbox" id="rPrefereActif"><span></span></label>
         </div>
         <label for="rQuestion">Question</label>
-        <input type="text" id="rQuestion" maxlength="60" placeholder="Votre pizza préférée">
+        <input type="text" id="rQuestion" maxlength="60" placeholder="Votre plat préféré">
         <label for="rChoix">Choix <span style="font-weight:400;color:#888">(un par ligne)</span></label>
-        <textarea id="rChoix" placeholder="Margherita&#10;4 fromages&#10;Calzone" style="min-height:100px"></textarea>
+        <textarea id="rChoix" placeholder=" style="min-height:100px"></textarea>
         <label>Aperçu</label>
         <div id="rApercu" style="border-radius:14px;padding:14px;text-align:center">
           <img id="rApercuLogo" class="hidden" alt="" style="max-height:48px;max-width:48px;border-radius:8px">
@@ -402,6 +404,7 @@
   <button class="hidden" id="btnInstallerAndroid"></button><div id="installIos" class="hidden"></div><p class="hidden" id="installDeja"></p>
 </div>
 
+<script src="js/commerces.js"></script>
 <script>
 (() => {
   'use strict';
@@ -622,7 +625,7 @@
 
   // ---------- chargement ----------
   async function demarrerApp() {
-    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour,mails_parrainage_actifs,owner_id,icone_url,icone_petite_url&order=created_at&limit=1' + (RESTO_CHOISI ? '&id=eq.' + RESTO_CHOISI : ''));
+    const restos = await api('/rest/v1/restaurants?select=id,nom,slug,couleur_principale,couleur_secondaire,tampons_requis,recompense,bonus_parrainage,logo_url,fond_url,jours_inactivite,mails_inactivite_actifs,mails_anniversaire_actifs,cadeau_anniversaire,prefere_actif,question_prefere,choix_prefere,mails_proche_actifs,tampons_avant_rappel,offre_retour,mails_parrainage_actifs,owner_id,icone_url,icone_petite_url,type_commerce&order=created_at&limit=1' + (RESTO_CHOISI ? '&id=eq.' + RESTO_CHOISI : ''));
     if (!restos || !restos.length) {
       if (!MODE_APPLI) sauverSession(null);
       $('vueLogin').classList.remove('hidden'); $('vueApp').classList.add('hidden');
@@ -643,6 +646,7 @@
     $('btnInstallerAppli').classList.toggle('hidden', MODE_APPLI);
     if (PARAM_APPLI === 'pro') $('restoNom').classList.add('hidden');
     personnaliserAppli();
+    $('rType').value = resto.type_commerce || 'restaurant'; exemplesCommerce();
     if (estPatron) remplirReglages();
     // l'accord ne se donne que par le vrai patron (pas par l'administrateur qui regarde son espace)
     // seul le vrai patron du restaurant affiché donne son accord (pas l'admin qui regarde son espace)
@@ -936,7 +940,7 @@
   function exemple(t) {
     const req = resto.tampons_requis, tp = t.type === 'proche' ? Math.max(0, req - resto.tampons_avant_rappel) : Math.max(0, req - 4);
     const reste = req - tp, b = resto.bonus_parrainage;
-    const plat = (resto.choix_prefere && resto.choix_prefere[0]) || '4 fromages';
+    const plat = (resto.choix_prefere && resto.choix_prefere[0]) || commerce(resto.type_commerce).choix[0] || 'votre préféré';
     const g = (id) => { const e = $(id); return e ? e.value.trim() : ''; };
     return { prenom: 'Sarah', filleul: 'Léa', plat, restaurant: resto.nom, recompense: resto.recompense, tampons: String(tp), tampons_requis: String(req),
       reste: reste > 0 ? reste + ' tampon' + (reste > 1 ? 's' : '') : '', bonus: b > 0 ? b + ' tampon' + (b > 1 ? 's' : '') + ' bonus' : '',
@@ -1133,6 +1137,20 @@
     } catch (e) { msg($('mm_' + t.type + '_msg'), e.message); bouton.disabled = false; }
   }
 
+  // Exemples adaptés au type de commerce (dans les champs vides) ; « Utiliser ces textes » les applique
+  function exemplesCommerce() {
+    const t = commerce($('rType').value);
+    $('rRecompense').placeholder = t.recompense; $('rQuestion').placeholder = t.question;
+    $('rChoix').placeholder = t.choix.join('\n'); $('campTitre').placeholder = t.exemple;
+  }
+  $('rType').addEventListener('change', () => {
+    exemplesCommerce();
+    const t = commerce($('rType').value);
+    // on propose les textes du nouveau type ; rien n'est enregistré avant « Enregistrer »
+    $('rRecompense').value = t.recompense; $('rQuestion').value = t.question; $('rChoix').value = t.choix.join('\n');
+    if (!resto.prefere_actif) $('rPrefereActif').checked = true;
+    apercuResto();
+  });
   async function remplirReglages() {
     try { await chargerModeles(); construireEditeurs(); }
     catch (e) { $('editeursMails').textContent = 'Impossible de charger les mails : ' + e.message; }
@@ -1274,6 +1292,7 @@
     $('rNom').value = resto.nom; $('rC1').value = couleurSure(resto.couleur_principale, '#c0392b'); $('rC2').value = couleurSure(resto.couleur_secondaire, '#f5f0e6');
     $('rPrefereActif').checked = !!resto.prefere_actif; $('rQuestion').value = resto.question_prefere || '';
     $('rChoix').value = (resto.choix_prefere || []).join('\n');
+    $('rType').value = resto.type_commerce || 'restaurant'; exemplesCommerce();
     $('rTampons').value = String(resto.tampons_requis); $('rBonus').value = String(resto.bonus_parrainage); $('rRecompense').value = resto.recompense;
     logoBlob = null; logoRetire = false; $('rLogo').value = '';
     afficherLogo(resto.logo_url);
@@ -1419,7 +1438,7 @@
     b.dataset.confirm = ''; b.textContent = 'Enregistrement…'; b.disabled = true;
     try {
       const valeurs = { nom, couleur_principale: couleurSure($('rC1').value, '#c0392b'), couleur_secondaire: couleurSure($('rC2').value, '#f5f0e6'), tampons_requis: tampons, bonus_parrainage: bonus, recompense,
-        prefere_actif: $('rPrefereActif').checked, question_prefere: question, choix_prefere: choix };
+        prefere_actif: $('rPrefereActif').checked, question_prefere: question, choix_prefere: choix, type_commerce: $('rType').value };
       if (logoBlob) {
         const chemin = resto.id + '/' + crypto.randomUUID() + '.png';
         const jeton = await jetonValide();
