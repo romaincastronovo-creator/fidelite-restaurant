@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démo carte de fidélité</title>
+<meta name="claude:search" content="Démonstration animée et interactive d'un programme de carte de fidélité digitale pour commerces, racontée comme un petit film. On suit une cliente qui scanne un QR code dans une pizzeria fictive, s'inscrit, reçoit sa carte, parraine une amie, puis le patron et l'administrateur dans leurs applis. Chapitres, pause et carte à tamponner soi-même à la fin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141418);--ink:light-dark(#18181b,#f3f3f5);--mute:light-dark(#5b5b66,#a9a9b4);--line:light-dark(#e7e7ec,#2c2c34);--rouge:#d62828;--basilic:#2a7d4f;--or:#f4a100;--c1:#d62828;--c2:#fff4ea}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.top b{font:600 17px Outfit,sans-serif}
+.top span{color:var(--mute);font-size:13px;margin-left:auto;text-align:right}
+@media(max-width:600px){.num{display:none}.top b{font-size:15px}}
+</style>
+<header class="top"><b>Carte de fidélité · démo</b><span>Commerce et personnes fictifs</span></header>
+
+<style>
+#scene{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0;min-height:0;position:relative;overflow:hidden}
+#scene.plein{grid-template-columns:minmax(0,1fr)}
+#scene.plein #devices{display:none}
+#decor{position:relative;overflow:hidden;min-height:0;container-type:size}
+.finTxt{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:4cqh 7cqw;color:#fff}
+.finTxt h3{font:700 clamp(20px,9cqh,46px)/1.08 Outfit,sans-serif;margin:0 0 3cqh}
+.finTxt p{margin:0 0 1.5cqh;font-size:clamp(13px,5cqh,18px);line-height:1.35}
+#decor svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#devices{container-type:size;display:flex;align-items:center;justify-content:center;gap:3cqw;padding:2cqh 3cqw;min-height:0;background:light-dark(#f4f1ee,#1c1c22)}
+@media (orientation:portrait){#scene{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.62fr) minmax(0,1fr)}#scene.plein{grid-template-rows:minmax(0,1fr)}}
+.person{transition:transform 2.6s cubic-bezier(.45,.05,.4,1)}
+.person .jg,.person .jd{transform-box:fill-box;transform-origin:50% 0}
+.person.marche .jg{animation:pas .5s ease-in-out infinite alternate}
+.person.marche .jd{animation:pas .5s ease-in-out infinite alternate-reverse}
+@keyframes pas{from{transform:rotate(16deg)}to{transform:rotate(-16deg)}}
+.flou{transition:opacity .6s}
+#scene.pause .person.marche .jg,#scene.pause .person.marche .jd,#scene.pause *{animation-play-state:paused!important}
+</style>
+<main id="scene">
+  <div id="decor"></div>
+  <div id="devices"></div>
+</main>
+
+<style>
+.phone{height:min(94cqh,52cqw*2.05);aspect-ratio:9/19.2;border-radius:min(5.5cqh,30px);background:#111;padding:min(1.1cqh,7px);box-shadow:0 18px 40px #0004,inset 0 0 0 2px #333;position:relative;flex:none;transition:transform .6s,opacity .6s}
+.duo .phone{height:min(78cqh,30cqw*2.05)}
+.tablet{width:min(92cqw,84cqh*1.36);aspect-ratio:4/3;border-radius:min(3cqh,22px);background:#1a1a1a;padding:min(1.6cqh,12px);box-shadow:0 18px 40px #0004;flex:none;transition:transform .6s,opacity .6s}
+.duo .tablet{width:min(62cqw,80cqh*1.36)}
+.laptop{width:min(96cqw,88cqh*1.5);flex:none;display:flex;flex-direction:column;align-items:center}
+.laptop .ecran{width:100%;aspect-ratio:16/10;background:#1a1a1a;border-radius:12px 12px 0 0;padding:min(1.4cqh,10px)}
+.laptop .socle{width:112%;height:min(2.4cqh,14px);background:linear-gradient(#cfd0d6,#9a9ba3);border-radius:0 0 14px 14px}
+.scr{width:100%;height:100%;border-radius:min(4.4cqh,24px);overflow:hidden;background:#fff;color:#18181b;container-type:inline-size;position:relative;font-family:Inter,sans-serif}
+.tablet .scr,.laptop .scr{border-radius:8px}
+.phone .notch{position:absolute;top:min(1.6cqh,10px);left:50%;transform:translateX(-50%);width:30%;height:min(2.4cqh,16px);background:#111;border-radius:99px;z-index:5}
+.hidden{display:none!important}
+.in{animation:entre .5s ease both}
+@keyframes entre{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.notif{position:absolute;top:9cqw;left:4cqw;right:4cqw;background:#ffffffee;backdrop-filter:blur(6px);border-radius:5cqw;padding:3.2cqw 4cqw;box-shadow:0 6px 18px #0003;font-size:3.6cqw;line-height:1.3;transform:translateY(-140%);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.3,1.2),opacity .4s;z-index:6}
+.notif.vu{transform:none;opacity:1}
+.notif small{display:block;color:#777;font-size:3cqw;margin-bottom:.5cqw}
+.notif b{display:block}
+.tablet .notif,.laptop .notif{top:2cqw;left:auto;right:2cqw;width:42cqw;font-size:1.7cqw;border-radius:1.6cqw;padding:1.4cqw 1.8cqw}
+.tablet .notif small,.laptop .notif small{font-size:1.4cqw}
+/* app client */
+.app{height:100%;display:flex;flex-direction:column;background:var(--c2)}
+.head{background:var(--c1);color:#fff;padding:12cqw 6cqw 5cqw}
+.head b{display:block;font:700 6.4cqw/1.1 Outfit,sans-serif}
+.head span{font-size:3.6cqw;opacity:.9}
+.corps{flex:1;padding:5cqw;display:flex;flex-direction:column;gap:3.5cqw;overflow:hidden}
+.carte{background:#fff;border-radius:5cqw;padding:5cqw;box-shadow:0 2px 10px #0001}
+.tamp{display:grid;grid-template-columns:repeat(5,1fr);gap:2.4cqw}
+.tamp i{aspect-ratio:1;border-radius:50%;border:.6cqw dashed #d9cfc6;display:grid;place-items:center;transition:background .35s,border-color .35s,transform .35s}
+.tamp i svg{width:62%;height:62%;opacity:0;transform:scale(.3);transition:opacity .3s,transform .4s cubic-bezier(.2,1.6,.4,1)}
+.tamp i.on{background:var(--c1);border:.6cqw solid var(--c1)}
+.tamp i.on svg{opacity:1;transform:none}
+.tamp i.bonus{background:var(--or);border-color:var(--or)}
+.etat{font-size:3.6cqw;color:#444;margin:3cqw 0 0;text-align:center}
+.qr{width:44cqw;margin:0 auto;background:#fff;padding:2cqw;border-radius:3cqw}
+.qr svg{display:block;width:100%;height:auto}
+.tabbar{display:flex;border-top:1px solid #eadfd6;background:#fff;padding:2.4cqw 2cqw 6cqw}
+.tabbar span{flex:1;text-align:center;font-size:3.2cqw;color:#888;padding:1.6cqw 0;border-radius:3cqw;transition:background .3s,color .3s}
+.tabbar span.on{color:var(--c1);font-weight:700;background:#fde9e6}
+.btn{background:var(--c1);color:#fff;border-radius:3.6cqw;padding:3.6cqw;text-align:center;font-weight:700;font-size:4cqw;transition:transform .15s,filter .2s}
+.btn.appui{transform:scale(.94);filter:brightness(.85)}
+.btn.vert{background:var(--basilic)}
+.btn.blanc{background:#fff;color:var(--c1);border:.5cqw solid var(--c1)}
+.champ{background:#fff;border:.4cqw solid #e2d9d0;border-radius:3cqw;padding:2.2cqw 3.4cqw;font-size:3.8cqw;min-height:10.5cqw;transition:border-color .3s}
+.champ small{display:block;font-size:2.8cqw;color:#888}
+.champ.focus{border-color:var(--c1)}
+.champ .v::after{content:"";display:inline-block;width:.4cqw;height:3.8cqw;background:transparent;vertical-align:-.5cqw}
+.champ.focus .v::after{background:var(--c1);animation:curseur .8s steps(1) infinite}
+@keyframes curseur{50%{background:transparent}}
+.puces{display:flex;flex-wrap:wrap;gap:1.6cqw}
+.puces span{font-size:3.3cqw;padding:1.4cqw 3cqw;border-radius:99px;background:#fff;border:.4cqw solid #e2d9d0;transition:all .3s}
+.puces span.on{background:var(--c1);color:#fff;border-color:var(--c1)}
+.interr{display:flex;align-items:center;gap:3cqw;font-size:3.4cqw;line-height:1.3}
+.sw{flex:none;width:11cqw;height:6.4cqw;border-radius:99px;background:#d4d4d8;position:relative;transition:background .3s}
+.sw::after{content:"";position:absolute;top:.7cqw;left:.7cqw;width:5cqw;height:5cqw;border-radius:50%;background:#fff;transition:transform .3s;box-shadow:0 1px 3px #0003}
+.sw.on{background:var(--basilic)}.sw.on::after{transform:translateX(4.6cqw)}
+.titre-app{font:700 6cqw/1.15 Outfit,sans-serif;margin:0}
+.mute{color:#777;font-size:3.4cqw;margin:0}
+/* boite mail */
+.boite{height:100%;background:#fff;display:flex;flex-direction:column}
+.boite .h{padding:12cqw 5cqw 3cqw;font:700 7cqw Outfit,sans-serif;border-bottom:1px solid #eee}
+.mails{flex:1;overflow:hidden}
+.mail{display:flex;gap:3cqw;padding:3.4cqw 5cqw;border-bottom:1px solid #f0f0f0;animation:entre .5s ease both}
+.mail i{flex:none;width:9cqw;height:9cqw;border-radius:50%;background:var(--c1);color:#fff;display:grid;place-items:center;font:700 4cqw Outfit,sans-serif;font-style:normal}
+.mail b{display:block;font-size:3.6cqw}
+.mail span{display:block;font-size:3.3cqw;color:#555;line-height:1.3}
+.mail.nouv b::after{content:"";display:inline-block;width:2cqw;height:2cqw;border-radius:50%;background:#2563eb;margin-left:1.6cqw;vertical-align:.4cqw}
+/* messages */
+.msgs{height:100%;background:#fff;display:flex;flex-direction:column}
+.msgs .h{padding:12cqw 5cqw 3cqw;border-bottom:1px solid #eee;text-align:center;font-weight:700;font-size:4cqw}
+.fil{flex:1;padding:4cqw;display:flex;flex-direction:column;gap:2.4cqw;justify-content:flex-end}
+.bulle{max-width:80%;padding:2.6cqw 3.6cqw;border-radius:4.4cqw;font-size:3.6cqw;line-height:1.35;animation:entre .4s ease both}
+.bulle.moi{align-self:flex-end;background:#2b7cff;color:#fff}
+.bulle.eux{align-self:flex-start;background:#ececf0}
+.bulle .lien{display:block;margin-top:1.6cqw;background:#fff;color:#18181b;border-radius:3cqw;padding:2.2cqw 3cqw;font-size:3.2cqw}
+.bulle .lien b{color:var(--c1)}
+/* camera */
+.cam{height:100%;background:#2a2622;position:relative;overflow:hidden}
+.cam .vue{position:absolute;inset:0;display:grid;place-items:center}
+.affichette{width:58cqw;background:#fff;border-radius:3cqw;padding:4cqw;text-align:center;transform:rotate(-4deg) scale(1.05);box-shadow:0 10px 30px #0006}
+.affichette b{display:block;font:700 4.6cqw Outfit,sans-serif;color:var(--c1);margin-bottom:2cqw}
+.viseur{position:absolute;width:62cqw;aspect-ratio:1;border:1cqw solid #fff;border-radius:6cqw;left:19cqw;top:50%;transform:translateY(-50%);box-shadow:0 0 0 999px #0006;transition:border-color .3s}
+.viseur.ok{border-color:#4ade80}
+.ligne{position:absolute;left:4cqw;right:4cqw;height:.6cqw;background:#4ade80;top:10%;animation:scan 1.4s ease-in-out infinite alternate;box-shadow:0 0 10px #4ade80}
+@keyframes scan{to{top:88%}}
+</style>
+
+<style>
+/* tablette patron */
+.pat{height:100%;display:flex;flex-direction:column;background:#f6f4f1;font-size:1.9cqw}
+.pat .bar{background:var(--c1);color:#fff;display:flex;align-items:center;gap:2cqw;padding:1.8cqw 2.6cqw}
+.pat .bar b{font:700 2.6cqw Outfit,sans-serif}
+.pat .bar span{margin-left:auto;font-size:1.6cqw;opacity:.9}
+.onglets{display:flex;gap:1cqw;padding:1.2cqw 2cqw;background:#fff;border-bottom:1px solid #eee}
+.onglets span{padding:.9cqw 1.8cqw;border-radius:99px;color:#666;font-size:1.7cqw;transition:all .3s}
+.onglets span.on{background:#fde9e6;color:var(--c1);font-weight:700}
+.pc{flex:1;padding:2cqw;overflow:hidden;display:flex;flex-direction:column;gap:1.6cqw}
+.bloc{background:#fff;border-radius:1.6cqw;padding:2cqw;box-shadow:0 1px 4px #0001}
+.bloc h4{margin:0 0 1.2cqw;font:600 2.2cqw Outfit,sans-serif}
+.rang{display:flex;align-items:center;gap:1.6cqw;padding:1.2cqw 0;border-bottom:1px solid #f1f1f1}
+.rang:last-child{border:0}
+.rang .av{width:4cqw;height:4cqw;border-radius:50%;background:var(--c1);color:#fff;display:grid;place-items:center;font-weight:700;font-size:1.7cqw;flex:none}
+.rang b{display:block;font-size:1.9cqw}
+.rang small{display:block;color:#777;font-size:1.5cqw}
+.rang em{margin-left:auto;font-style:normal;font-size:1.5cqw;padding:.5cqw 1.2cqw;border-radius:99px;background:#eef7f1;color:var(--basilic);font-weight:600;white-space:nowrap}
+.rang.nouv{animation:surligne 2.4s ease}
+@keyframes surligne{0%{background:#fff3c4}100%{background:transparent}}
+.pat .sw{width:5.4cqw;height:3cqw}.pat .sw::after{width:2.3cqw;height:2.3cqw;top:.35cqw;left:.35cqw}.pat .sw.on::after{transform:translateX(2.4cqw)}
+.chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4cqw}
+.chiffres div{background:#fff;border-radius:1.6cqw;padding:1.8cqw;text-align:center;box-shadow:0 1px 4px #0001}
+.chiffres b{display:block;font:700 4.4cqw Outfit,sans-serif;color:var(--c1)}
+.chiffres span{font-size:1.6cqw;color:#666}
+.barre{display:flex;align-items:center;gap:1.4cqw;font-size:1.7cqw;margin:.8cqw 0}
+.barre span{width:12cqw}
+.barre i{height:2cqw;border-radius:99px;background:var(--c1);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.scanp{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;flex:1}
+.vise{background:#2a2622;border-radius:1.6cqw;position:relative;display:grid;place-items:center;overflow:hidden}
+.vise .mini{width:46%;background:#fff;border-radius:1.4cqw;padding:1.2cqw}
+.vise .cadre{position:absolute;inset:14%;border:.5cqw solid #fff;border-radius:2cqw;transition:border-color .3s}
+.vise .cadre.ok{border-color:#4ade80}
+.res{opacity:.25;transition:opacity .4s}
+.res.vu{opacity:1}
+.res .tamp{gap:1cqw}
+.res .tamp i{border-width:.3cqw}.res .tamp i.on{border-width:.3cqw}
+.pat .btn{font-size:1.9cqw;padding:1.5cqw;border-radius:1.4cqw}
+.ok-msg{color:var(--basilic);font-weight:700;font-size:1.9cqw;min-height:2.6cqw}
+/* admin */
+.adm{height:100%;display:grid;grid-template-columns:30% 1fr;font-size:1.5cqw;background:#f7f7f9}
+.adm aside{background:#fff;border-right:1px solid #eee;padding:1.6cqw;display:flex;flex-direction:column;gap:1cqw}
+.adm aside .t{font:700 2cqw Outfit,sans-serif;margin-bottom:.6cqw}
+.adm .plus{border:.25cqw dashed #bbb;border-radius:1.2cqw;padding:1.1cqw;text-align:center;font-weight:600;transition:all .3s}
+.adm .plus.appui{background:#18181b;color:#fff;border-color:#18181b}
+.resto{display:flex;align-items:center;gap:1cqw;padding:1cqw;border-radius:1.2cqw;transition:background .3s}
+.resto.sel{background:#f1eefc}
+.resto i{width:3.2cqw;height:3.2cqw;border-radius:1cqw;flex:none;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:1.5cqw}
+.resto b{display:block;font-size:1.5cqw}.resto small{display:block;color:#888;font-size:1.2cqw}
+.adm main{padding:1.8cqw;display:flex;flex-direction:column;gap:1.4cqw;overflow:hidden}
+.adm h3{margin:0;font:700 2.6cqw Outfit,sans-serif;display:flex;align-items:center;gap:1.2cqw}
+.tag{font:600 1.2cqw Inter,sans-serif;padding:.4cqw 1cqw;border-radius:99px;background:#eee;color:#555}
+.tag.ouvert{background:#e7f6ec;color:var(--basilic)}
+.tag.ferme{background:#fde9e6;color:var(--rouge)}
+.adm .tabs{display:flex;gap:.8cqw}
+.adm .tabs span{padding:.6cqw 1.4cqw;border-radius:99px;background:#fff;color:#666;font-size:1.3cqw}
+.adm .tabs span.on{background:#18181b;color:#fff}
+.adm .bloc{border-radius:1.2cqw;padding:1.6cqw}
+.adm .bloc h4{font-size:1.7cqw;margin-bottom:.8cqw}
+.adm .champ{font-size:1.5cqw;border-radius:1cqw;padding:.9cqw 1.2cqw;min-height:4.4cqw;border-width:.15cqw}
+.adm .champ small{font-size:1.1cqw}
+.adm .champ .v::after{height:1.5cqw;width:.2cqw}
+.adm .btn{font-size:1.5cqw;padding:1.1cqw;border-radius:1cqw}
+.adm .ligne2{display:grid;grid-template-columns:1fr 1fr;gap:1cqw}
+.verrou{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;padding:3cqw;text-align:center;color:#555;transition:opacity .4s}
+.verrou svg{width:5cqw;height:5cqw}
+.pres{border-radius:1.4cqw;overflow:hidden;background:#fff6e3;box-shadow:0 2px 8px #0002}
+.pres .ph{background:#b7791f;color:#fff;padding:2cqw;font:700 2.4cqw Outfit,sans-serif}
+.pres .ph small{display:block;font:500 1.3cqw Inter,sans-serif;opacity:.9}
+.pres .pb{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw;padding:1.4cqw;font-size:1.2cqw;text-align:center}
+.pres .pb div{background:#fff;border-radius:1cqw;padding:1cqw}
+.pres .pb b{display:block;color:#b7791f;font-size:1.6cqw}
+.code{display:flex;gap:.8cqw}
+.code span{width:3.6cqw;height:4.4cqw;border-radius:.8cqw;background:#fff;border:.15cqw solid #ddd;display:grid;place-items:center;font:700 2cqw Outfit,sans-serif;transition:all .3s}
+.code span.p{border-color:#18181b}
+/* confettis */
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:7}
+.confetti i{position:absolute;top:-6%;width:2.2cqw;height:3.4cqw;border-radius:.6cqw;animation:tombe 2.2s ease-in forwards}
+@keyframes tombe{to{transform:translateY(120cqh) rotate(540deg);top:100%}}
+</style>
+<div id="devicesTpl" hidden></div>
+
+<style>
+.legende{padding:12px 16px 6px;min-height:104px;display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line)}
+.legende h2{margin:0;font:600 clamp(20px,2.4vw,30px)/1.1 Outfit,sans-serif;transition:opacity .35s}
+.legende p{margin:4px 0 0;color:var(--mute);font-size:clamp(14px,1.5vw,17px);max-width:72ch;transition:opacity .35s}
+.legende.change h2,.legende.change p{opacity:0}
+.cmd{display:flex;align-items:center;gap:10px;padding:6px 16px 12px}
+.cmd button{border:0;background:light-dark(#f0f0f3,#26262e);border-radius:12px;min-width:44px;height:44px;display:grid;place-items:center;flex:none}
+.cmd button:focus-visible,.chap:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+.cmd #lecture{background:var(--c1);color:#fff;min-width:52px}
+.cmd svg{width:20px;height:20px}
+.chaps{flex:1;display:flex;gap:4px;align-items:center;height:44px}
+.cmd .chap{flex:1;min-width:0;height:44px;border:0;background:none;padding:0;position:relative}
+.chap::before{content:"";position:absolute;left:0;right:0;top:19px;height:6px;border-radius:99px;background:light-dark(#e4e4e9,#33333c)}
+.chap i{position:absolute;left:0;top:19px;height:6px;border-radius:99px;background:var(--c1);width:0}
+.chap.fait i{width:100%}
+.num{font-size:13px;color:var(--mute);white-space:nowrap;min-width:3.5em;text-align:right}
+</style>
+<section class="legende" id="legende" aria-live="polite"><h2 id="titre">Une carte de fidélité, racontée en 2 minutes</h2><p id="sous">Touchez lecture pour commencer.</p></section>
+<nav class="cmd" aria-label="Lecture">
+  <button id="prec" aria-label="Chapitre précédent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+  <button id="lecture" aria-label="Lecture"><svg id="icoLecture" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
+  <button id="suiv" aria-label="Chapitre suivant"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  <div class="chaps" id="chaps"></div>
+  <span class="num" id="num"></span>
+</nav>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const scene = $('#scene'), decor = $('#decor'), devices = $('#devices');
+
+/* ---------- petits dessins réutilisables ---------- */
+const pizza = '<svg viewBox="0 0 24 24"><path d="M12 2 3 20c6 2.4 12 2.4 18 0Z" fill="#ffd27a"/><path d="M3 20c6 2.4 12 2.4 18 0l-1-2c-5.4 2-10.6 2-16 0Z" fill="#c8852c"/><circle cx="11" cy="11" r="1.6" fill="#d62828"/><circle cx="14" cy="15.5" r="1.6" fill="#d62828"/><circle cx="9" cy="16" r="1.4" fill="#d62828"/></svg>';
+const cadenas = (ouvert) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${ouvert ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
+function qr(graine, couleur = '#111') {
+  let s = graine, r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const n = 21, cases = [];
+  const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="${couleur}"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="${couleur}"/>`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const coin = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+    if (!coin && r() > .52) cases.push(`<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`);
+  }
+  return `<svg viewBox="0 0 21 21" shape-rendering="crispEdges"><g fill="${couleur}">${cases.join('')}</g>${finder(0, 0)}${finder(14, 0)}${finder(0, 14)}</svg>`;
+}
+/* personnage : peau, cheveux, haut, bas */
+function perso(id, x, y, c, ech = 1, opts = {}) {
+  const cheveux = opts.longs
+    ? `<path d="M-15 -92c0-14 8-22 15-22s15 8 15 22v18h-6v-14h-18v14h-6z" fill="${c.ch}"/>`
+    : `<path d="M-14 -94c0-12 7-18 14-18s14 6 14 18c-4-5-10-7-14-7s-10 2-14 7z" fill="${c.ch}"/>`;
+  const tablier = opts.tablier ? `<path d="M-12 -52h24v34h-24z" fill="#fff" opacity=".95"/><path d="M-12 -52h24" stroke="#ddd" stroke-width="2"/>` : '';
+  const bras = opts.telephone
+    ? `<path d="M10 -60c10 6 14 14 12 24" stroke="${c.haut}" stroke-width="9" stroke-linecap="round" fill="none"/><rect x="16" y="-44" width="10" height="16" rx="2" fill="#222"/><rect x="17.5" y="-42" width="7" height="11" rx="1" fill="#8fd3ff"/>`
+    : `<path d="M12 -60c5 10 6 20 4 30" stroke="${c.haut}" stroke-width="9" stroke-linecap="round" fill="none"/>`;
+  return `<g id="${id}" class="person" style="transform:translate(${x}px,${y}px)"><g transform="scale(${ech})">
+    <ellipse cx="0" cy="2" rx="22" ry="5" fill="#0002"/>
+    <rect class="jg" x="-10" y="-22" width="9" height="24" rx="4" fill="${c.bas}"/>
+    <rect class="jd" x="1" y="-22" width="9" height="24" rx="4" fill="${c.bas}"/>
+    <path d="M-16 -64q0-8 8-8h16q8 0 8 8v44h-32z" fill="${c.haut}"/>${tablier}
+    <path d="M-12 -60c-5 10-6 20-4 30" stroke="${c.haut}" stroke-width="9" stroke-linecap="round" fill="none"/>${bras}
+    <rect x="-4" y="-78" width="8" height="8" fill="${c.peau}"/>
+    <circle cx="0" cy="-92" r="15" fill="${c.peau}"/>${cheveux}
+    <circle cx="5" cy="-92" r="1.6" fill="#222"/><path d="M3 -85q3 2 6 0" stroke="#222" stroke-width="1.4" fill="none"/>
+  </g></g>`;
+}
+const JULIE = { peau: '#f1c7a6', ch: '#6b3a1e', haut: '#2b7cff', bas: '#2f3a56' };
+const LEA = { peau: '#c98b62', ch: '#1d1410', haut: '#ff7a59', bas: '#3b3b46' };
+const MARCO = { peau: '#e8b48f', ch: '#2a2a2a', haut: '#2a7d4f', bas: '#2b2b2b' };
+const ROMAIN = { peau: '#efc19f', ch: '#3a2a1c', haut: '#3f3f4a', bas: '#22324a' };
+
+const ciel = (a, b) => `<defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="800" height="500" fill="url(#ciel)"/>`;
+function facade(nom, coul, police, x = 250) {
+  return `<g transform="translate(${x},0)">
+    <rect x="0" y="120" width="380" height="300" fill="#efe3d3"/><rect x="0" y="120" width="380" height="300" fill="#00000008"/>
+    <rect x="340" y="120" width="40" height="300" fill="#0000000f"/>
+    <rect x="20" y="140" width="340" height="56" rx="8" fill="${coul}"/>
+    <text x="190" y="180" text-anchor="middle" font-family="${police}" font-size="30" fill="#fff">${nom}</text>
+    <path d="M10 206h360l-14 34H24z" fill="${coul}"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<path d="M${24 + i * 37} 240l${-2} 0 ${0} 0" />` + (i % 2 ? '' : `<path d="M${24 + i * 37.3} 206h37v34h-${37 - 3}z" fill="#fff" opacity=".9"/>`)).join('')}
+    <rect x="30" y="256" width="190" height="130" rx="6" fill="#5b3a22"/><rect x="38" y="264" width="174" height="114" rx="4" fill="#ffcf7a"/>
+    <rect x="38" y="264" width="174" height="114" fill="url(#lueur)" opacity=".7"/>
+    <rect x="250" y="256" width="96" height="164" rx="6" fill="#5b3a22"/><rect x="258" y="264" width="80" height="150" rx="4" fill="#ffd894" opacity=".85"/>
+    <circle cx="326" cy="342" r="4" fill="#5b3a22"/>
+  </g>`;
+}
+const DECORS = {
+  rue: () => `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice">${ciel('#ffb27a', '#ffe7c9')}
+    <defs><radialGradient id="lueur"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#ffb84d"/></radialGradient></defs>
+    <circle cx="660" cy="110" r="46" fill="#fff3d6" opacity=".9"/>
+    <rect x="0" y="150" width="240" height="270" fill="#d9c5ae"/><rect x="40" y="190" width="60" height="70" fill="#f8e2b8"/><rect x="140" y="190" width="60" height="70" fill="#f8e2b8"/>
+    <rect x="640" y="170" width="160" height="250" fill="#cdb79f"/><rect x="670" y="210" width="50" height="60" fill="#f8e2b8"/>
+    ${facade('Pizzeria Luigi', '#d62828', 'Pacifico')}
+    <rect x="0" y="420" width="800" height="80" fill="#8d8478"/><rect x="0" y="420" width="800" height="10" fill="#a59c90"/>
+    ${perso('julie', 130, 448, JULIE, 1.15)}</svg>`,
+  comptoir: (avecJulie = true) => `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice">
+    <defs><radialGradient id="feu"><stop offset="0" stop-color="#ffe08a"/><stop offset=".6" stop-color="#ff7b1c"/><stop offset="1" stop-color="#7a1d0c"/></radialGradient></defs>
+    <rect width="800" height="500" fill="#f3e4d2"/><rect y="0" width="800" height="230" fill="#e9d3bb"/>
+    ${Array.from({ length: 14 }, (_, i) => `<rect x="${i * 60}" y="${i % 2 ? 0 : 30}" width="58" height="28" fill="#e2c6a8"/>`).join('')}
+    <path d="M470 330V200a110 110 0 0 1 220 0v130z" fill="#8a4b2a"/><path d="M495 330V210a85 85 0 0 1 170 0v120z" fill="#3a1a10"/>
+    <ellipse cx="580" cy="300" rx="70" ry="34" fill="url(#feu)"/>
+    <rect x="110" y="70" width="200" height="110" rx="10" fill="#2a7d4f"/><text x="210" y="118" text-anchor="middle" font-family="Pacifico" font-size="28" fill="#fff">Luigi</text><text x="210" y="152" text-anchor="middle" font-family="Inter" font-size="15" fill="#fff" opacity=".9">pizzas au feu de bois</text>
+    ${perso('marco', 320, 352, MARCO, 1.2, { tablier: true })}
+    <rect x="0" y="330" width="800" height="170" fill="#6b3b22"/><rect x="0" y="330" width="800" height="18" fill="#8a5232"/>
+    <g id="affiche" transform="translate(130,250)"><rect width="96" height="128" rx="8" fill="#fff" stroke="#e5d6c6"/><rect x="0" y="0" width="96" height="26" rx="8" fill="#d62828"/><text x="48" y="18" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="12" fill="#fff">Scannez-moi</text><g transform="translate(16,36)"><svg width="64" height="64">${qr(7)}</svg></g><text x="48" y="118" text-anchor="middle" font-family="Inter" font-size="9" fill="#444">10 tampons = 1 pizza</text></g>
+    <rect x="240" y="300" width="70" height="40" rx="6" fill="#222"/><rect x="246" y="305" width="58" height="30" rx="3" fill="#bde3ff"/>
+    ${avecJulie ? perso('julie', 640, 500, JULIE, 1.5, { telephone: true }) : ''}</svg>`,
+  salon: () => `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice">
+    <rect width="800" height="500" fill="#2f3550"/><rect x="0" y="360" width="800" height="140" fill="#4a3c35"/>
+    <rect x="520" y="70" width="200" height="170" rx="6" fill="#1b2140"/><circle cx="660" cy="120" r="22" fill="#f6f2c8"/>
+    ${[[560, 110], [600, 190], [690, 200], [545, 210]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#fff"/>`).join('')}
+    <path d="M150 210l40-60h60l40 60z" fill="#ffd98a"/><rect x="216" y="210" width="8" height="150" fill="#555"/>
+    <ellipse cx="220" cy="230" rx="160" ry="90" fill="#ffd98a" opacity=".12"/>
+    <rect x="260" y="300" width="300" height="90" rx="30" fill="#6b5aa8"/><rect x="250" y="260" width="320" height="60" rx="28" fill="#7e6cc0"/>
+    ${perso('lea', 410, 392, LEA, 1.25, { longs: true, telephone: true })}
+    <rect x="240" y="340" width="340" height="50" rx="24" fill="#5c4c98"/></svg>`,
+  bureau: () => `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice">
+    <rect width="800" height="500" fill="#e9eef3"/><rect x="80" y="60" width="240" height="170" rx="6" fill="#bfe0ff"/><rect x="80" y="60" width="240" height="170" rx="6" fill="none" stroke="#fff" stroke-width="10"/><path d="M80 200q60-50 120-10t120-20v60H80z" fill="#8cc79a"/>
+    <rect x="560" y="80" width="140" height="100" rx="6" fill="#fff"/><rect x="576" y="96" width="108" height="10" rx="5" fill="#d62828"/><rect x="576" y="116" width="80" height="8" rx="4" fill="#ccc"/><rect x="576" y="132" width="96" height="8" rx="4" fill="#ccc"/><rect x="576" y="148" width="60" height="8" rx="4" fill="#b7791f"/>
+    ${perso('romain', 400, 372, ROMAIN, 1.25)}
+    <rect x="200" y="330" width="460" height="22" rx="6" fill="#a7774f"/><rect x="230" y="352" width="16" height="148" fill="#8a5f3e"/><rect x="614" y="352" width="16" height="148" fill="#8a5f3e"/>
+    <path d="M330 330l20-80h130l20 80z" fill="#c9cbd3"/><rect x="352" y="258" width="126" height="64" fill="#2b2d36"/>
+    <rect x="520" y="306" width="40" height="24" rx="4" fill="#fff"/><path d="M560 312h8a6 6 0 0 1 0 12h-8" stroke="#fff" stroke-width="4" fill="none"/></svg>`,
+  boulangerie: () => `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice">${ciel('#9fd3ff', '#e9f6ff')}
+    <defs><radialGradient id="lueur"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f0b860"/></radialGradient></defs>
+    <rect x="0" y="160" width="240" height="260" fill="#c8d0d8"/><rect x="640" y="150" width="160" height="270" fill="#d4c7b5"/>
+    ${facade('Boulangerie Dorée', '#b7791f', 'Outfit', 250)}
+    <rect x="0" y="420" width="800" height="80" fill="#8d8478"/><rect x="0" y="420" width="800" height="10" fill="#a59c90"/>
+    ${perso('romain', 60, 448, ROMAIN, 1.15)}</svg>`,
+  fin: () => `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice"><rect width="800" height="500" fill="#d62828"/>
+    ${Array.from({ length: 18 }, (_, i) => `<circle cx="${(i * 97) % 800}" cy="${(i * 173) % 500}" r="${18 + (i % 5) * 9}" fill="#fff" opacity=".06"/>`).join('')}</svg>`
+};
+
+/* ---------- écrans ---------- */
+const phone = (id, inner, cls = '') => `<div class="phone ${cls}" id="${id}"><div class="notch"></div><div class="scr">${inner}<div class="notif" id="${id}-notif"><small></small><b></b><span></span></div></div></div>`;
+const tablet = (id, inner) => `<div class="tablet" id="${id}"><div class="scr">${inner}<div class="notif" id="${id}-notif"><small></small><b></b><span></span></div></div></div>`;
+const laptop = (id, inner) => `<div class="laptop" id="${id}"><div class="ecran"><div class="scr">${inner}<div class="notif" id="${id}-notif"><small></small><b></b><span></span></div></div></div><div class="socle"></div></div>`;
+const tampons = (n, bonus = -1) => `<div class="tamp">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''} ${i === bonus ? 'bonus' : ''}">${pizza}</i>`).join('')}</div>`;
+const etat = n => n >= 10 ? 'Carte pleine : une pizza offerte vous attend !' : `${n}/10 · plus que ${10 - n} tampon${10 - n > 1 ? 's' : ''} avant une pizza offerte`;
+const carteClient = (prenom, n, onglet = 0) => `<div class="app"><div class="head"><b>Pizzeria Luigi</b><span>Bonjour ${prenom}</span></div>
+  <div class="corps" id="corpsCarte"><div class="carte">${tampons(n)}<p class="etat">${etat(n)}</p></div><div class="qr">${qr(42)}</div><p class="mute" style="text-align:center">À montrer en caisse</p></div>
+  <div class="corps hidden" id="corpsInviter"><p class="titre-app">Invitez vos amis</p><p class="mute">Quand un ami s'inscrit avec votre code et fait sa première visite, vous gagnez 1 tampon bonus.</p><div class="carte" style="text-align:center"><p class="mute">Votre code</p><b style="font:700 8cqw Outfit,sans-serif;letter-spacing:.06em">JULIE7K</b></div><div class="btn" id="btnPartager">Partager mon lien</div></div>
+  <nav class="tabbar"><span class="${onglet === 0 ? 'on' : ''}">Ma carte</span><span class="${onglet === 1 ? 'on' : ''}">Inviter</span><span>Moi</span></nav></div>`;
+const inscription = (avecCode) => `<div class="app"><div class="head"><b>Pizzeria Luigi</b><span>10 tampons = une pizza offerte</span></div>
+  <div class="corps"><p class="titre-app">Créez votre carte</p>
+  ${avecCode ? '<p class="mute" style="color:var(--basilic);font-weight:600">Invitée par Julie · code JULIE7K</p>' : ''}
+  <div class="champ" id="chPrenom"><small>Prénom</small><span class="v"></span></div>
+  <div class="champ" id="chEmail"><small>Email</small><span class="v"></span></div>
+  <p class="mute">Votre pizza préférée ?</p><div class="puces" id="puces"><span>Margherita</span><span>4 fromages</span><span>Calzone</span></div>
+  <div class="interr"><i class="sw" id="consent"></i>Recevoir les offres par email</div>
+  <div class="btn" id="btnCreer">Créer ma carte</div></div></div>`;
+const boite = (mails) => `<div class="boite"><div class="h">Mails</div><div class="mails" id="mails">${mails.map(m => mailHtml(...m)).join('')}</div></div>`;
+const mailHtml = (de, sujet, apercu, nouv) => `<div class="mail ${nouv ? 'nouv' : ''}"><i>${de[0]}</i><div><b>${de}</b><span style="color:#18181b">${sujet}</span><span>${apercu}</span></div></div>`;
+const camera = () => `<div class="cam"><div class="vue"><div class="affichette"><b>Scannez-moi</b>${qr(7)}</div></div><div class="viseur" id="viseur"><div class="ligne"></div></div></div>`;
+const messages = (titre, bulles) => `<div class="msgs"><div class="h">${titre}</div><div class="fil" id="fil">${bulles}</div></div>`;
+const ongletsPat = (actif) => `<div class="onglets">${['Scan', 'Clients', 'Mails', 'Stats', 'Resto'].map((o, i) => `<span class="${i === actif ? 'on' : ''}">${o}</span>`).join('')}</div>`;
+const barPat = `<div class="bar"><b>Pizzeria Luigi</b><span>Appli du patron</span></div>`;
+const patScan = () => `<div class="pat">${barPat}${ongletsPat(0)}<div class="pc"><div class="scanp"><div class="vise"><div class="mini">${qr(42)}</div><div class="cadre" id="cadreScan"></div></div>
+  <div class="bloc res" id="resScan"><h4>Julie</h4><div id="tampPat">${tampons(0)}</div><p class="mute" style="font-size:1.6cqw;margin:1.2cqw 0" id="etatPat">0/10</p>
+  <div class="btn" id="btnTampon">+ 1 tampon</div><p class="ok-msg" id="okPat"></p></div></div></div></div>`;
+const rangClient = (nom, sous, tag, cls = '') => `<div class="rang ${cls}"><span class="av">${nom[0]}</span><div><b>${nom}</b><small>${sous}</small></div><em>${tag}</em></div>`;
+const patClients = () => `<div class="pat">${barPat}${ongletsPat(1)}<div class="pc"><div class="bloc"><h4>Clients · <span id="nbCli">3</span></h4><div id="listeCli">
+  ${rangClient('Julie', '1 tampon · inscrite aujourd\'hui', 'Appli installée')}${rangClient('Thomas', '6 tampons · client depuis octobre', 'Carte ouverte')}${rangClient('Sofia', '9 tampons · client depuis septembre', 'Appli installée')}</div></div></div></div>`;
+const ligneMail = (nom, quand, on, id = '') => `<div class="rang" ${id ? `id="${id}"` : ''}><div><b>${nom}</b><small>${quand}</small></div><i class="sw ${on ? 'on' : ''}" style="margin-left:auto"></i></div>`;
+const patMails = () => `<div class="pat">${barPat}${ongletsPat(2)}<div class="pc"><div class="bloc"><h4>Mails automatiques</h4>
+  ${ligneMail('Bienvenue', 'À l\'inscription : le lien de son appli', true)}${ligneMail('Anniversaire', 'Le jour J · un dessert offert', true)}${ligneMail('« Vous nous manquez »', 'Après 30 jours sans visite', true)}${ligneMail('« Plus que 2 tampons »', 'Quand la récompense approche', true)}</div>
+  <div class="bloc"><h4>Mes mails</h4><div id="mesMails">${ligneMail('Merci de votre visite', '2 jours après chaque visite', true)}</div></div></div></div>`;
+const patStats = () => `<div class="pat">${barPat}${ongletsPat(3)}<div class="pc"><div class="chiffres"><div><b id="s1">0</b><span>tampons ce mois</span></div><div><b id="s2">0</b><span>nouveaux clients</span></div><div><b id="s3">0</b><span>récompenses</span></div></div>
+  <div class="bloc"><h4>Clients les plus fidèles</h4>${[['Sofia', 92], ['Julie', 78], ['Thomas', 55], ['Léa', 30]].map(([n, w]) => `<div class="barre"><span>${n}</span><i data-w="${w}"></i></div>`).join('')}</div></div></div>`;
+const restoAdm = (nom, coul, lettre, sous, sel) => `<div class="resto ${sel ? 'sel' : ''}"><i style="background:${coul}">${lettre}</i><div><b>${nom}</b><small>${sous}</small></div></div>`;
+const admListe = (avecBoul) => `${restoAdm('Pizzeria Luigi', '#d62828', 'L', '4 clients', !avecBoul)}${restoAdm('Café du Coin', '#5b6cff', 'C', '18 clients')}${avecBoul ? restoAdm('Boulangerie Dorée', '#b7791f', 'B', 'nouveau', true) : ''}`;
+const admin = () => `<div class="adm"><aside><div class="t">Admin</div><div class="plus" id="btnNouveau">+ Nouveau commerce</div><div id="admListe">${admListe(false)}</div></aside>
+  <main id="admMain"><h3>Pizzeria Luigi <span class="tag ferme" id="tagAcces">Pas d'accès</span></h3><div class="tabs"><span class="on">Fiche</span><span>Gestion</span><span>Cartes clients</span><span>Présentation</span></div>
+  <div class="bloc"><h4>Accès aux clients</h4><p class="mute" style="font-size:1.3cqw;margin:0 0 1cqw">Le patron crée un code dans son appli et vous le donne.</p><div class="code" id="code">${'<span></span>'.repeat(6)}</div></div>
+  <div class="bloc" style="flex:1;position:relative"><div class="verrou" id="verrou">${cadenas(false)}<b>Clients et mails cachés</b><span style="font-size:1.3cqw">sans l'accord du patron</span></div>
+  <div id="gestion" class="hidden">${rangClient('Julie', '2 tampons', 'Appli installée')}${rangClient('Léa', 'parrainée par Julie', 'Mail envoyé')}${rangClient('Sofia', '9 tampons', 'Appli installée')}</div></div></main></div>`;
+const admCreation = () => `<h3>Nouveau commerce</h3><div class="bloc" style="display:flex;flex-direction:column;gap:1cqw">
+  <div class="champ" id="aType"><small>Type de commerce</small><span class="v"></span></div>
+  <div class="champ" id="aNom"><small>Nom</small><span class="v"></span></div>
+  <div class="ligne2"><div class="champ" id="aRec"><small>Récompense</small><span class="v"></span></div><div class="champ" id="aTamp"><small>Tampons</small><span class="v"></span></div></div>
+  <div class="champ" id="aMail"><small>Email du patron</small><span class="v"></span></div>
+  <div class="btn" id="btnCreerResto" style="background:#18181b">Créer le commerce</div></div>
+  <div class="pres hidden" id="presBoul"><div class="ph">Boulangerie Dorée<small>Une viennoiserie de plus, un client fidèle de plus</small></div><div class="pb"><div><b>1</b>Un tampon par passage</div><div><b>10</b>tampons</div><div><b>1</b>viennoiserie offerte</div></div></div>`;
+
+/* ---------- outils d'animation ---------- */
+let minuteurs = [];
+const plus = (fn, ms) => { const t = setTimeout(fn, ms); minuteurs.push(t); return t; };
+const sel = s => scene.querySelector(s);
+const tous = s => scene.querySelectorAll(s);
+function tape(selChamp, texte, vitesse = 70) {
+  const c = sel(selChamp); if (!c) return;
+  const v = c.querySelector('.v'); c.classList.add('focus'); v.textContent = '';
+  [...texte].forEach((l, i) => plus(() => { v.textContent += l; }, i * vitesse));
+  plus(() => c.classList.remove('focus'), texte.length * vitesse + 300);
+}
+function appui(selBtn) { const b = sel(selBtn); if (!b) return; b.classList.add('appui'); plus(() => b.classList.remove('appui'), 260); }
+function notif(idAppareil, de, titre, texte) {
+  const n = sel('#' + idAppareil + '-notif'); if (!n) return;
+  n.querySelector('small').textContent = de; n.querySelector('b').textContent = titre; n.querySelector('span').textContent = texte;
+  n.classList.add('vu'); plus(() => n.classList.remove('vu'), 3200);
+}
+function allumer(selTamp, n) { const t = tous(selTamp + ' .tamp i'); t.forEach((i, k) => i.classList.toggle('on', k < n)); }
+function confettis(dans) {
+  const z = sel(dans); if (!z) return;
+  const c = document.createElement('div'); c.className = 'confetti';
+  const coul = ['#d62828', '#f4a100', '#2a7d4f', '#2b7cff', '#ff7a59'];
+  for (let i = 0; i < 36; i++) { const e = document.createElement('i'); e.style.left = (i * 2.8) % 100 + '%'; e.style.background = coul[i % 5]; e.style.animationDelay = (i % 9) * .09 + 's'; c.appendChild(e); }
+  z.appendChild(c); plus(() => c.remove(), 3200);
+}
+function compter(selN, cible, ms = 1200) {
+  const e = sel(selN); if (!e) return; const d = performance.now();
+  const pas = () => { const p = Math.min(1, (performance.now() - d) / ms); e.textContent = Math.round(cible * (1 - (1 - p) ** 3)); if (p < 1) minuteurs.push(requestAnimationFrame(pas)); };
+  pas();
+}
+const marche = (id, x, y, ms = 2600) => { const p = sel('#' + id); if (!p) return; p.style.transitionDuration = ms + 'ms'; p.classList.add('marche'); p.style.transform = `translate(${x}px,${y}px)`; plus(() => p.classList.remove('marche'), ms); };
+
+/* ---------- le scénario ---------- */
+const CHAPITRES = [
+  { titre: 'Julie arrive chez Pizzeria Luigi', sous: 'Une cliente comme les autres. Sur le comptoir, une petite affiche avec un QR code.', dur: 5200, plein: true,
+    decor: DECORS.rue(), ecrans: '',
+    pas: [[300, () => marche('julie', 470, 448, 4200)]] },
+  { titre: 'Elle scanne le QR code', sous: 'Avec l\'appareil photo de son téléphone. Aucune application à télécharger.', dur: 6200,
+    decor: DECORS.comptoir(), ecrans: phone('pJ', camera()),
+    pas: [[2600, () => sel('#viseur').classList.add('ok')], [3000, () => notif('pJ', 'Appareil photo', 'Ouvrir « Pizzeria Luigi »', 'Créer ma carte de fidélité')]] },
+  { titre: 'Elle crée sa carte en 20 secondes', sous: 'Son prénom, son email et, si elle veut, sa pizza préférée. Elle choisit de recevoir les offres.', dur: 8200,
+    decor: DECORS.comptoir(), ecrans: phone('pJ', inscription(false)),
+    pas: [[500, () => tape('#chPrenom', 'Julie')], [1500, () => tape('#chEmail', 'julie@exemple.be', 55)], [3000, () => tous('#puces span')[0].classList.add('on')],
+      [3900, () => sel('#consent').classList.add('on')], [5000, () => appui('#btnCreer')], [5600, () => { sel('#pJ .scr').insertAdjacentHTML('afterbegin', ''); }]] },
+  { titre: 'Sa carte s\'ouvre aussitôt', sous: 'Et un mail de bienvenue lui envoie le lien de sa carte, avec comment l\'ajouter à son écran d\'accueil.', dur: 7000,
+    decor: DECORS.comptoir(), ecrans: phone('pJ', carteClient('Julie', 0)),
+    pas: [[2400, () => notif('pJ', 'Mail · Pizzeria Luigi', 'Bienvenue Julie !', 'Voici votre carte. Ajoutez-la à votre écran d\'accueil en 2 gestes.')]] },
+  { titre: 'À chaque passage, un tampon', sous: 'Marco, le patron, scanne la carte de Julie avec sa tablette et touche « + 1 tampon ». Deux secondes.', dur: 7600,
+    decor: DECORS.comptoir(), ecrans: `<div style="display:contents" class="duo"></div>` , duo: true,
+    ecransDuo: tablet('tP', patScan()) + phone('pJ', carteClient('Julie', 0)),
+    pas: [[1400, () => sel('#cadreScan').classList.add('ok')], [1800, () => sel('#resScan').classList.add('vu')], [3200, () => appui('#btnTampon')],
+      [3400, () => { allumer('#tampPat', 1); sel('#etatPat').textContent = '1/10'; sel('#okPat').textContent = '1 tampon ajouté'; allumer('#pJ', 1); sel('#pJ .etat').textContent = etat(1); }]] },
+  { titre: 'Julie invite son amie Léa', sous: 'Dans l\'onglet Inviter, son code de parrainage. Elle l\'envoie à Léa en un message.', dur: 7600,
+    decor: DECORS.comptoir(), ecrans: phone('pJ', carteClient('Julie', 1, 1)),
+    pas: [[200, () => { sel('#corpsCarte').classList.add('hidden'); sel('#corpsInviter').classList.remove('hidden'); }], [2600, () => appui('#btnPartager')],
+      [3200, () => { sel('#pJ .scr').innerHTML = messages('Léa', '<div class="bulle eux">On se fait une pizza samedi ?</div>') + '<div class="notif" id="pJ-notif"><small></small><b></b><span></span></div>'; }],
+      [4300, () => sel('#fil').insertAdjacentHTML('beforeend', '<div class="bulle moi">Inscris-toi avec mon code, on gagne un tampon bonus !<span class="lien"><b>Pizzeria Luigi</b> · carte de fidélité</span></div>')]] },
+  { titre: 'Léa s\'inscrit à son tour', sous: 'Le code de Julie est déjà rempli. Léa reçoit elle aussi son mail de bienvenue.', dur: 8400,
+    decor: DECORS.salon(), ecrans: phone('pL', inscription(true)),
+    pas: [[500, () => tape('#chPrenom', 'Léa')], [1400, () => tape('#chEmail', 'lea@exemple.be', 55)], [2700, () => tous('#puces span')[2].classList.add('on')], [3300, () => sel('#consent').classList.add('on')],
+      [4100, () => appui('#btnCreer')], [4600, () => { sel('#pL .scr').innerHTML = boite([['Pizzeria Luigi', 'Bienvenue Léa !', 'Votre carte est prête : ouvrez-la et ajoutez-la à votre écran d\'accueil.', true]]) + '<div class="notif" id="pL-notif"><small></small><b></b><span></span></div>'; }],
+      [5200, () => notif('pL', 'Mail · Pizzeria Luigi', 'Bienvenue Léa !', 'Votre carte de fidélité est prête.')]] },
+  { titre: 'Le patron voit arriver Léa', sous: 'Dans ses clients, avec qui l\'a parrainée. Julie est prévenue par mail et gagnera son tampon bonus à la première visite de Léa.', dur: 8200,
+    decor: DECORS.comptoir(false), duo: true, ecransDuo: tablet('tP', patClients()) + phone('pJ', boite([['Pizzeria Luigi', 'Bienvenue Julie !', 'Voici votre carte de fidélité.', false]])),
+    pas: [[1200, () => { sel('#listeCli').insertAdjacentHTML('afterbegin', rangClient('Léa', 'parrainée par Julie · à l\'instant', 'Mail envoyé', 'nouv in')); sel('#nbCli').textContent = '4'; notif('tP', 'Nouveau client', 'Léa s\'est inscrite', 'Parrainée par Julie'); }],
+      [3000, () => sel('#mails').insertAdjacentHTML('afterbegin', mailHtml('Pizzeria Luigi', 'Léa s\'est inscrite grâce à vous', 'Dès sa première visite, vous gagnez 1 tampon bonus.', true))],
+      [5600, () => sel('#mails').insertAdjacentHTML('afterbegin', mailHtml('Pizzeria Luigi', 'Votre tampon bonus est arrivé !', 'Léa est passée pour la première fois. Merci Julie !', true))]] },
+  { titre: 'Les mails partent tout seuls', sous: 'Anniversaire, « vous nous manquez », « plus que 2 tampons »… Et les mails que Marco écrit lui-même, au moment qu\'il choisit.', dur: 8600,
+    decor: DECORS.comptoir(false), duo: true, ecransDuo: tablet('tP', patMails()) + phone('pJ', boite([])),
+    pas: [[1600, () => sel('#mails').insertAdjacentHTML('afterbegin', mailHtml('Pizzeria Luigi', 'Merci de votre visite, Julie !', 'Plus que 7 tampons avant votre pizza offerte.', true))],
+      [3800, () => sel('#mails').insertAdjacentHTML('afterbegin', mailHtml('Pizzeria Luigi', 'Joyeux anniversaire Julie !', 'Un dessert vous attend cette semaine.', true))],
+      [6000, () => sel('#mails').insertAdjacentHTML('afterbegin', mailHtml('Pizzeria Luigi', 'Plus que 2 tampons, Julie !', 'Votre pizza offerte est toute proche.', true))]] },
+  { titre: 'Dixième tampon : la pizza est offerte', sous: 'Marco valide la récompense d\'un geste. La carte de Julie repart à zéro.', dur: 7600,
+    decor: DECORS.comptoir(), duo: true, ecransDuo: tablet('tP', patScan()) + phone('pJ', carteClient('Julie', 9)),
+    pas: [[300, () => { sel('#cadreScan').classList.add('ok'); sel('#resScan').classList.add('vu'); allumer('#tampPat', 9); sel('#etatPat').textContent = '9/10'; }], [1600, () => appui('#btnTampon')],
+      [1800, () => { allumer('#tampPat', 10); allumer('#pJ', 10); sel('#etatPat').textContent = '10/10 · récompense disponible'; sel('#pJ .etat').textContent = etat(10); const b = sel('#btnTampon'); b.textContent = 'Valider la récompense'; b.classList.add('vert'); confettis('#pJ .scr'); }],
+      [4400, () => appui('#btnTampon')], [4600, () => { sel('#okPat').textContent = 'Récompense offerte · nouvelle carte'; allumer('#tampPat', 0); allumer('#pJ', 0); sel('#etatPat').textContent = '0/10'; sel('#pJ .etat').textContent = etat(0); }]] },
+  { titre: 'Marco suit son mois', sous: 'Tampons, nouveaux clients, récompenses et clients les plus fidèles, d\'un coup d\'œil.', dur: 6000,
+    decor: DECORS.comptoir(false), ecrans: tablet('tP', patStats()),
+    pas: [[400, () => { compter('#s1', 214); compter('#s2', 37); compter('#s3', 12); tous('.barre i').forEach(i => { i.style.width = i.dataset.w + '%'; }); }]] },
+  { titre: 'De l\'autre côté, l\'administrateur', sous: 'Il gère tous les commerces. Mais il ne voit les clients d\'un commerce que si le patron lui donne un code d\'accès.', dur: 8800,
+    decor: DECORS.bureau(), ecrans: laptop('lA', admin()),
+    pas: [[2600, () => notif('lA', 'Message de Marco', 'Voici mon code d\'accès', 'Valable 24 heures')],
+      ...'482913'.split('').map((ch, i) => [3800 + i * 220, () => { const s = tous('#code span')[i]; s.textContent = ch; s.classList.add('p'); }]),
+      [5400, () => { const t = sel('#tagAcces'); t.textContent = 'Accès 24 h'; t.className = 'tag ouvert'; sel('#verrou').classList.add('hidden'); sel('#gestion').classList.remove('hidden'); }]] },
+  { titre: 'Un nouveau commerce en quelques minutes', sous: 'Il choisit « Boulangerie » : récompense, textes et présentation s\'adaptent tout seuls. Le patron reçoit son appli par mail.', dur: 10400,
+    decor: DECORS.boulangerie(), ecrans: laptop('lA', admin()),
+    pas: [[200, () => marche('romain', 520, 448, 4000)], [600, () => appui('#btnNouveau')], [900, () => { sel('#btnNouveau').classList.add('appui'); sel('#admMain').innerHTML = admCreation(); }],
+      [1300, () => tape('#aType', 'Boulangerie / pâtisserie', 45)], [2600, () => { sel('#aRec .v').textContent = 'Une viennoiserie offerte'; sel('#aTamp .v').textContent = '10'; }],
+      [2900, () => tape('#aNom', 'Boulangerie Dorée', 55)], [4200, () => tape('#aMail', 'patron@exemple.be', 45)], [5400, () => appui('#btnCreerResto')],
+      [5800, () => { sel('#admListe').innerHTML = admListe(true); sel('#presBoul').classList.remove('hidden'); sel('#presBoul').classList.add('in'); }],
+      [7000, () => notif('lA', 'Envoyé', 'Appli du patron envoyée', 'à patron@exemple.be')]] },
+  { titre: 'Votre programme, à votre nom', sous: 'Essai gratuit pendant la phase de test, sans engagement. Touchez la carte pour la tamponner vous-même.', dur: 0, fin: true,
+    decor: DECORS.fin(), ecrans: phone('pF', carteClient('vous', 0)),
+    pas: [] }
+];
+
+/* ---------- moteur de lecture ---------- */
+let idx = -1, t = 0, lecture = false, faits = new Set(), dernier = 0;
+const chaps = $('#chaps');
+chaps.innerHTML = CHAPITRES.map((c, i) => `<button class="chap" data-i="${i}" aria-label="Chapitre ${i + 1} : ${c.titre}"><i></i></button>`).join('');
+chaps.addEventListener('click', e => { const b = e.target.closest('.chap'); if (b) { aller(+b.dataset.i); jouer(true); } });
+
+function aller(i) {
+  minuteurs.forEach(x => { clearTimeout(x); cancelAnimationFrame(x); }); minuteurs = [];
+  idx = Math.max(0, Math.min(CHAPITRES.length - 1, i)); t = 0; faits = new Set();
+  const c = CHAPITRES[idx];
+  scene.classList.toggle('plein', !!c.plein);
+  decor.innerHTML = c.decor;
+  devices.classList.toggle('duo', !!c.duo);
+  devices.innerHTML = c.duo ? c.ecransDuo : c.ecrans;
+  const L = $('#legende'); L.classList.add('change');
+  setTimeout(() => { $('#titre').textContent = c.titre; $('#sous').textContent = c.sous; L.classList.remove('change'); }, 250);
+  $('#num').textContent = (idx + 1) + ' / ' + CHAPITRES.length;
+  document.querySelectorAll('.chap').forEach((b, k) => { b.classList.toggle('fait', k < idx); b.querySelector('i').style.width = k < idx ? '100%' : '0'; });
+  if (c.fin) finInteractive();
+}
+function finInteractive() {
+  let n = 0; const p = sel('#pF'); if (!p) return;
+  sel('#pF .head span').textContent = 'Essayez : touchez la carte';
+  p.style.cursor = 'pointer';
+  p.addEventListener('click', () => {
+    n = n >= 10 ? 0 : n + 1; allumer('#pF', n); sel('#pF .etat').textContent = n === 0 ? 'Nouvelle carte !' : etat(n);
+    if (n === 10) confettis('#pF .scr');
+  });
+  decor.insertAdjacentHTML('beforeend', `<div class="finTxt"><h3>Une carte de fidélité à votre nom, à vos couleurs</h3>
+    <p>Pour restaurants, cafés, boulangeries et tous les commerces.</p>
+    <p>Essai gratuit pendant la phase de test, sans engagement.</p>
+    <p><b>Romain Castronovo</b> · étudiant ingénieur, Gramme (HELMo)<br>romain.castronovo@gmail.com</p></div>`);
+}
+function jouer(oui) {
+  lecture = oui; scene.classList.toggle('pause', !oui);
+  $('#icoLecture').innerHTML = oui ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
+  $('#lecture').setAttribute('aria-label', oui ? 'Pause' : 'Lecture');
+  if (oui && idx < 0) aller(0);
+  if (oui && CHAPITRES[idx].fin) { lecture = false; scene.classList.remove('pause'); $('#icoLecture').innerHTML = '<path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/>'; }
+}
+function boucle(maintenant) {
+  const dt = Math.min(100, maintenant - (dernier || maintenant)); dernier = maintenant;
+  if (lecture && idx >= 0) {
+    const c = CHAPITRES[idx]; t += dt;
+    c.pas.forEach((p, k) => { if (!faits.has(k) && t >= p[0]) { faits.add(k); try { p[1](); } catch (e) { console.error(e); } } });
+    const bar = document.querySelectorAll('.chap i')[idx]; if (bar && c.dur) bar.style.width = Math.min(100, t / c.dur * 100) + '%';
+    if (c.dur && t >= c.dur) { aller(idx + 1); jouer(true); }
+  }
+  requestAnimationFrame(boucle);
+}
+$('#lecture').addEventListener('click', () => {
+  if (idx >= 0 && CHAPITRES[idx].fin) { aller(0); jouer(true); return; }
+  jouer(!lecture);
+});
+$('#prec').addEventListener('click', () => { aller((idx < 0 ? 0 : idx) - (t < 1500 ? 1 : 0)); jouer(true); });
+$('#suiv').addEventListener('click', () => { aller(idx + 1); jouer(true); });
+addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); $('#lecture').click(); }
+  if (e.key === 'ArrowRight') $('#suiv').click();
+  if (e.key === 'ArrowLeft') $('#prec').click();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && lecture) jouer(false); });
+/* écran d'accueil : la rue, en attente */
+decor.innerHTML = DECORS.rue(); scene.classList.add('plein');
+$('#num').textContent = '0 / ' + CHAPITRES.length;
+requestAnimationFrame(boucle);
+}
+</script>
+</body>
+</html>
