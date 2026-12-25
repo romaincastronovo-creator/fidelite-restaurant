@@ -346,7 +346,7 @@
     if (o === 'Fiche') construireFiche();
     if (o === 'Gestion') {
       $('vGestion').classList.toggle('hidden', r.acces); $('cadreGestion').classList.toggle('hidden', !r.acces);
-      if (r.acces) charge('cadreGestion', 'patron.html?app=1&resto=' + r.id); else verrou($('vGestion'), '🔒', 'Pas d\'accès', sansAcces);
+      if (r.acces) charge('cadreGestion', 'patron.html?app=1&resto=' + r.id + '&v=' + Date.now()); else verrou($('vGestion'), '🔒', 'Pas d\'accès', sansAcces);
     }
     if (o === 'Cartes') {
       $('vCartes').classList.toggle('hidden', r.acces); $('cartesContenu').classList.toggle('hidden', !r.acces);

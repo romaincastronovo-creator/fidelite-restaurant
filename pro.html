@@ -217,7 +217,7 @@
     ['Patron', 'Clients', 'Inscription', 'Presentation', 'Affiche'].forEach(k => $('onglet' + k).classList.toggle('hidden', k !== nom));
     const s = encodeURIComponent(resto.slug);
     const charge = (id, url) => { if (!$(id).dataset.charge) { $(id).src = url; $(id).dataset.charge = '1'; } };
-    if (nom === 'Patron') charge('cadrePatron', 'patron.html?app=pro&resto=' + resto.id);
+    if (nom === 'Patron') charge('cadrePatron', 'patron.html?app=pro&resto=' + resto.id + '&v=' + Date.now());
     if (nom === 'Clients') chargerClients();
     if (nom === 'Inscription') dessinerInscription();
     if (nom === 'Presentation') charge('cadrePresentation', 'presentation.html?r=' + s);
