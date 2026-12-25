@@ -570,7 +570,7 @@
   // ---------- accord donné au prestataire (administrateur) ----------
   const finAcces = (d) => String(d).startsWith('infinity') ? "jusqu'à ce que vous le retiriez" : "jusqu'au " + new Date(d).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   async function chargerAcces() {
-    const e = ((await rpc('patron_etat_acces', {})) || [])[0] || {};
+    const e = ((await rpc('patron_etat_acces', { p_resto: resto.id })) || [])[0] || {};
     const ouvert = e.acces_jusqua && (String(e.acces_jusqua).startsWith('infinity') || new Date(e.acces_jusqua) > new Date());
     $('accesEtat').textContent = ouvert ? '🔓 Accès ouvert ' + finAcces(e.acces_jusqua)
       : e.code_en_attente ? '⏳ Code en attente'
@@ -580,7 +580,7 @@
   $('btnCodeAcces').addEventListener('click', async () => {
     const b = $('btnCodeAcces'); b.disabled = true; $('msgAcces').textContent = '';
     try {
-      const code = await rpc('patron_creer_code_acces', { p_jours: Number($('accesDuree').value) });
+      const code = await rpc('patron_creer_code_acces', { p_jours: Number($('accesDuree').value), p_resto: resto.id });
       $('accesCodeTexte').textContent = code; $('accesCode').classList.remove('hidden');
       msg($('msgAcces'), 'Donnez ce code à votre prestataire.', true);
       await chargerAcces();
@@ -588,7 +588,7 @@
   });
   $('btnRetirerAcces').addEventListener('click', async () => {
     const b = $('btnRetirerAcces'); b.disabled = true;
-    try { await rpc('patron_retirer_acces', {}); $('accesCode').classList.add('hidden'); msg($('msgAcces'), 'Accès retiré', true); await chargerAcces(); }
+    try { await rpc('patron_retirer_acces', { p_resto: resto.id }); $('accesCode').classList.add('hidden'); msg($('msgAcces'), 'Accès retiré', true); await chargerAcces(); }
     catch (e) { msg($('msgAcces'), e.message); } finally { b.disabled = false; }
   });
 
@@ -636,8 +636,9 @@
     personnaliserAppli();
     if (estPatron) remplirReglages();
     // l'accord ne se donne que par le vrai patron (pas par l'administrateur qui regarde son espace)
-    $('carteAcces').classList.toggle('hidden', resto.owner_id !== monId() || !!RESTO_CHOISI);
-    if (resto.owner_id === monId() && !RESTO_CHOISI) chargerAcces().catch(() => {});
+    // seul le vrai patron du restaurant affiché donne son accord (pas l'admin qui regarde son espace)
+    $('carteAcces').classList.toggle('hidden', resto.owner_id !== monId());
+    if (resto.owner_id === monId()) chargerAcces().catch(() => {});
     await chargerClients();
     if (carteEnAttente) { const t = carteEnAttente; carteEnAttente = null; ouvrirFiche(t); }
   }
