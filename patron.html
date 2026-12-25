@@ -183,6 +183,7 @@
         <div class="meta" id="fDerniere"></div>
         <button class="grey hidden" id="btnAnnuler" style="width:100%;margin-top:8px">↩︎ Annuler</button>
         <button class="ghost" id="btnVoirCarte" style="width:100%;margin-top:8px">Voir sa carte</button>
+        <button class="ghost hidden" id="btnRenvoyer" style="width:100%;margin-top:8px">✉️ Renvoyer le mail de l'appli</button>
         <button class="danger patron-seul" id="btnSupprimerClient" style="width:100%;margin-top:8px;padding:10px;font-size:.9rem">Supprimer</button>
       </div>
     </section>
@@ -203,6 +204,14 @@
     <!-- Onglet clients -->
     <div id="ongletClients" class="hidden">
       <div class="card">
+        <button class="full" id="btnAjouterClient" style="margin:0 0 12px">➕ Ajouter un client</button>
+        <div id="formAjout" class="hidden" style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #eee">
+          <label for="aPrenom">Prénom</label><input type="text" id="aPrenom" maxlength="50" autocomplete="off">
+          <label for="aEmail">Email</label><input type="email" id="aEmail" maxlength="254" autocomplete="off" inputmode="email">
+          <label for="aTel">Téléphone <span style="font-weight:400;color:#888">(option)</span></label><input type="tel" id="aTel" maxlength="30" autocomplete="off">
+          <button class="full" id="btnCreerClient">Créer sa carte</button>
+          <div class="msg" id="msgAjout"></div>
+        </div>
         <input type="search" id="recherche" placeholder="Rechercher" autocomplete="off">
         <button class="ghost patron-seul" id="btnExport" style="width:100%;margin-top:10px">⬇︎ Exporter (Excel)</button>
         <ul class="list" id="listeClients"></ul>
@@ -644,7 +653,7 @@
   }
 
   async function chargerClients() {
-    clients = await api('/rest/v1/clients?select=id,prenom,email,telephone,tampons,recompenses_obtenues,carte_token,parrain_id,derniere_visite,created_at,consentement_mails,plat_prefere&restaurant_id=eq.' + encodeURIComponent(resto.id) + '&order=created_at.desc') || [];
+    clients = await api('/rest/v1/clients?select=id,prenom,email,telephone,tampons,recompenses_obtenues,carte_token,parrain_id,derniere_visite,created_at,consentement_mails,plat_prefere,source,bienvenue_statut,ouverte_at,installee_at&restaurant_id=eq.' + encodeURIComponent(resto.id) + '&order=created_at.desc') || [];
     afficherListe(); chargerStats().catch(() => {});
   }
 
@@ -743,11 +752,12 @@
     const parrain = c.parrain_id ? clients.find(x => x.id === c.parrain_id) : null;
     const filleuls = clients.filter(x => x.parrain_id === c.id).length;
     const lignes = [
+      'Appli : ' + etatAppli(c).long,
       'Email : ' + c.email,
       c.plat_prefere ? (resto.question_prefere || 'Préféré') + ' : ' + c.plat_prefere : null,
       'Dernière visite : ' + dateFr(c.derniere_visite) + ' · Inscrit le ' + dateFr(c.created_at),
       'Récompenses obtenues : ' + c.recompenses_obtenues,
-      parrain ? 'Parrainé par ' + parrain.prenom : null,
+      parrain ? 'Parrainé par ' + parrain.prenom : c.source === 'patron' ? 'Ajouté par le restaurant' : null,
       filleuls ? pluriel(filleuls, 'ami') + ' parrainé' + (filleuls > 1 ? 's' : '') : null
     ].filter(Boolean);
     const meta = $('fMeta'); meta.replaceChildren();
@@ -756,6 +766,19 @@
     $('fReward').classList.toggle('hidden', !ok);
     $('fReward').textContent = ok ? '🎉 Récompense disponible : ' + resto.recompense : '';
     $('btnRecompense').classList.toggle('hidden', !ok);
+    $('btnRenvoyer').classList.toggle('hidden', !!c.installee_at);
+  }
+
+  // État de l'appli du client : mail de bienvenue, carte ouverte, appli installée
+  function etatAppli(c) {
+    if (c.installee_at) return { court: '📱 Appli installée', long: '📱 installée le ' + dateFr(c.installee_at) };
+    if (c.ouverte_at) return { court: '👀 Carte ouverte', long: '👀 carte ouverte le ' + dateFr(c.ouverte_at) + ' (pas encore installée)' };
+    const st = c.bienvenue_statut || '';
+    if (st === 'envoyé') return { court: '✉️ Mail envoyé', long: '✉️ mail envoyé, pas encore ouvert' };
+    if (st === 'avant') return { court: '— Avant le mail', long: 'inscrit avant le mail de bienvenue' };
+    if (!st || st === 'envoi') return { court: '⏳ Mail en cours', long: '⏳ mail en cours d\'envoi' };
+    if (/^ignoré/.test(st)) return { court: '— Mail non envoyé', long: 'mail non envoyé (restaurant désactivé)' };
+    return { court: '⚠️ Mail non parti', long: /own email address|testing emails|verify a domain/i.test(st) ? '⚠️ mail non parti (mode test : pas de nom de domaine)' : '⚠️ mail non parti' };
   }
 
   function majQte(n) { qte = Math.max(1, Math.min(10, n)); $('qte').textContent = String(qte); $('btnTampon').textContent = 'Ajouter ' + pluriel(qte, 'tampon'); }
@@ -833,7 +856,7 @@
       const li = document.createElement('li');
       const g = document.createElement('div');
       const n = document.createElement('div'); n.className = 'nom'; n.textContent = c.prenom;
-      const s = document.createElement('div'); s.className = 'sous'; s.textContent = c.email + ' · vu le ' + dateFr(c.derniere_visite);
+      const s = document.createElement('div'); s.className = 'sous'; s.textContent = etatAppli(c).court + ' · ' + c.email;
       g.append(n, s);
       const p = document.createElement('span');
       const pret = c.tampons >= resto.tampons_requis;
@@ -844,6 +867,27 @@
     });
   }
   $('recherche').addEventListener('input', afficherListe);
+
+  // ---------- ajouter un client (il reçoit le mail avec son appli) ----------
+  $('btnAjouterClient').addEventListener('click', () => { $('formAjout').classList.toggle('hidden'); $('aPrenom').focus(); });
+  $('btnCreerClient').addEventListener('click', async () => {
+    const b = $('btnCreerClient'); b.disabled = true; $('msgAjout').textContent = '';
+    try {
+      const token = await rpc('patron_ajouter_client', { p_resto: resto.id, p_prenom: $('aPrenom').value, p_email: $('aEmail').value, p_telephone: $('aTel').value });
+      ['aPrenom', 'aEmail', 'aTel'].forEach(x => { $(x).value = ''; });
+      $('formAjout').classList.add('hidden');
+      await chargerClients();
+      ouvrirFiche(token);
+      msg($('fMsg'), 'Carte créée · mail avec son appli envoyé', true);
+    } catch (e) { msg($('msgAjout'), e.message); }
+    finally { b.disabled = false; }
+  });
+  $('btnRenvoyer').addEventListener('click', async () => {
+    const b = $('btnRenvoyer'); b.disabled = true;
+    try { await rpc('patron_renvoyer_bienvenue', { p_token: ficheToken }); msg($('fMsg'), 'Mail renvoyé', true); }
+    catch (e) { msg($('fMsg'), e.message); }
+    finally { setTimeout(() => { b.disabled = false; }, 3000); }
+  });
 
   // Export : fichier CSV (séparateur « ; » et encodage pour Excel en français)
   $('btnExport').addEventListener('click', () => {
@@ -1447,7 +1491,7 @@
   });
 
   // ---------- suivi des mails ----------
-  const NOMS_MAILS = { inactivite: '« Vous nous manquez »', proche: '« Plus que X tampons »', anniversaire: 'Anniversaire', campagne: 'Plat à la une', inscription: 'Parrainage : ami inscrit', parrainage: 'Parrainage : bonus arrivé' };
+  const NOMS_MAILS = { inactivite: '« Vous nous manquez »', proche: '« Plus que X tampons »', anniversaire: 'Anniversaire', campagne: 'Plat à la une', bienvenue: 'Bienvenue (appli)', inscription: 'Parrainage : ami inscrit', parrainage: 'Parrainage : bonus arrivé' };
   async function chargerEnvois() {
     const rid = 'restaurant_id=eq.' + encodeURIComponent(resto.id);
     const debut = new Date(); debut.setDate(1); debut.setHours(0, 0, 0, 0);

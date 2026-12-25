@@ -339,6 +339,8 @@
   async function afficherCarte() {
     const rows = await rpc('carte_client', { p_token: token });
     if (!rows || !rows.length) { effacerToken(); token = null; return false; }
+    // le patron voit si la carte a été ouverte et si l'appli est installée (jamais en aperçu)
+    if (!APERCU) rpc('signaler_ouverture', { p_token: token, p_installee: dejaInstallee() }).catch(() => {});
     const c = rows[0];
     $('cPrenom').textContent = c.prenom;
     $('cCompteur').textContent = Math.min(c.tampons, c.tampons_requis) + ' / ' + c.tampons_requis;
