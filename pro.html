@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://xyxxgzwxezztoigfiuui.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; frame-src 'self'; base-uri 'none'; form-action 'none'; manifest-src 'self' https://xyxxgzwxezztoigfiuui.supabase.co">
+<link rel="manifest" href="manifest-patron.json">
+<link rel="apple-touch-icon" id="iconeApple" href="icones/patron-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" id="titreAppli" content="Pro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#1d1d1d" id="couleurTheme">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Espace pro</title>
+<style>
+  :root { --c1: #1d1d1d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f2f3f5; color: #1d1d1d; display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+  button { padding: 12px 14px; border: 0; border-radius: 12px; background: var(--c1); color: #fff; font-size: .95rem; font-weight: 600; cursor: pointer; }
+  button.grey { background: #e9eaed; color: #333; }
+  input { width: 100%; padding: 13px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; color: inherit; }
+  .msg { margin-top: 10px; font-size: .92rem; min-height: 1.2em; color: #b00020; }
+
+  /* connexion */
+  #vueLogin { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login { background: #fff; border-radius: 22px; padding: 28px 22px; width: 100%; max-width: 380px; box-shadow: 0 6px 30px rgba(0,0,0,.08); text-align: center; }
+  .logo { width: 76px; height: 76px; border-radius: 20px; object-fit: contain; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  .login h1 { font-size: 1.35rem; margin: 14px 0 2px; }
+  .login .sous { color: #777; margin: 0 0 18px; font-size: .95rem; }
+  .login input { margin-top: 10px; text-align: left; }
+  .login button { width: 100%; margin-top: 16px; }
+  .login a { display: inline-block; margin-top: 14px; color: #777; font-size: .9rem; }
+
+  /* appli */
+  #vueApp { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  header { background: var(--c1); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; display: flex; align-items: center; gap: 10px; }
+  header img { width: 34px; height: 34px; border-radius: 9px; background: #fff; object-fit: contain; }
+  header b { flex: 1; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header button { background: rgba(255,255,255,.18); padding: 8px 12px; font-size: .85rem; }
+  main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .panneau { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  iframe { flex: 1; width: 100%; border: 0; background: #f2f3f5; min-height: 0; }
+  /* barre d'onglets en bas, comme une appli */
+  nav { display: flex; background: #fff; border-top: 1px solid #e3e3e3; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; background: none; color: #888; border-radius: 0; padding: 9px 4px 8px; font-size: .75rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  nav button span { font-size: 1.35rem; line-height: 1; }
+  nav button.actif { color: var(--c1); }
+
+  .installer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: #fff8e1; font-size: .9rem; }
+  .installer button { padding: 7px 12px; font-size: .85rem; }
+  .aide { padding: 10px 14px; background: #fffdf5; font-size: .9rem; line-height: 1.6; border-bottom: 1px solid #eee; }
+  .inscr { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 18px; text-align: center; background: #fff; }
+  .inscr h2 { margin: 0; font-size: 1.6rem; color: var(--c1); }
+  .inscr p { margin: 6px 0 18px; color: #555; }
+  .inscr canvas { width: min(72vw, 300px); height: auto; aspect-ratio: 1; border-radius: 18px; box-shadow: 0 4px 20px rgba(0,0,0,.1); }
+  .inscr .regle { margin-top: 16px; font-weight: 600; }
+  .boutons-inscr { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; justify-content: center; }
+  /* clients */
+  .outils { padding: 10px 12px; background: #fff; border-bottom: 1px solid #e9e9e9; }
+  .corps { flex: 1; display: flex; min-height: 0; }
+  .liste { width: 320px; max-width: 45%; overflow-y: auto; background: #fff; border-right: 1px solid #e9e9e9; -webkit-overflow-scrolling: touch; }
+  .ligne { padding: 13px 14px; border-bottom: 1px solid #f2f2f2; cursor: pointer; }
+  .ligne.choisi { background: #f2f3f5; }
+  .ligne b { display: block; } .ligne span { font-size: .85rem; color: #777; overflow-wrap: anywhere; }
+  .vide { color: #888; padding: 16px; text-align: center; }
+  @media (max-width: 700px) {
+    .corps { flex-direction: column; }
+    .liste { width: 100%; max-width: none; max-height: 38vh; border-right: 0; border-bottom: 1px solid #e9e9e9; }
+  }
+</style>
+</head>
+<body>
+  <section id="vueLogin">
+    <div class="login">
+      <img class="logo hidden" id="loginLogo" alt="">
+      <h1 id="loginNom">Espace pro</h1>
+      <p class="sous">Connectez-vous à votre espace</p>
+      <input id="loginEmail" type="email" placeholder="Email" autocomplete="username">
+      <input id="loginMdp" type="password" placeholder="Mot de passe" autocomplete="current-password">
+      <button id="btnLogin">Se connecter</button>
+      <div class="msg" id="msgLogin"></div>
+      <a id="lienOubli" href="patron.html">Mot de passe oublié ?</a>
+    </div>
+  </section>
+
+  <section id="vueApp" class="hidden">
+    <header>
+      <img id="enteteLogo" class="hidden" alt="">
+      <b id="enteteNom"></b>
+      <button id="btnLogout">Quitter</button>
+    </header>
+    <div class="installer hidden" id="bandeauInstaller">
+      <span>📲 Installez l'appli sur cet appareil</span><button id="btnInstaller">Comment ?</button>
+    </div>
+    <div class="aide hidden" id="aideInstaller">
+      <b>iPhone / iPad</b> : dans Safari, touchez <b>Partager</b> puis <b>« Sur l'écran d'accueil »</b>.<br>
+      <b>Android</b> : menu <b>⋮</b> puis <b>« Installer l'application »</b>.
+      <button class="grey" id="btnInstallerAndroid" style="display:none;margin-top:10px;width:100%">Installer maintenant</button>
+    </div>
+    <main>
+      <div class="panneau" id="ongletPatron"><iframe id="cadrePatron" title="Espace patron" allow="camera"></iframe></div>
+      <div class="panneau hidden" id="ongletClients">
+        <div class="outils"><input id="cherche" type="search" placeholder="Rechercher un client"></div>
+        <div class="corps">
+          <div class="liste" id="listeClients"></div>
+          <iframe id="cadreClient" title="Carte du client"></iframe>
+        </div>
+      </div>
+      <div class="panneau hidden" id="ongletInscription">
+        <div class="inscr">
+          <h2 id="inscrNom"></h2>
+          <p>Scannez pour recevoir votre carte de fidélité</p>
+          <canvas id="qrInscription" width="600" height="600"></canvas>
+          <div class="regle" id="inscrRegle"></div>
+          <div class="boutons-inscr">
+            <button class="grey" id="btnPartagerLien">Partager le lien</button>
+            <button class="grey" id="btnAffiche">Imprimer l'affiche</button>
+          </div>
+          <div class="msg" id="msgInscr" style="color:#1b7f3a"></div>
+        </div>
+      </div>
+      <div class="panneau hidden" id="ongletAffiche">
+        <div class="installer"><button class="grey" id="btnRetourAffiche">← Retour</button></div>
+        <iframe id="cadreAffiche" title="Affiche"></iframe>
+      </div>
+      <div class="panneau hidden" id="ongletPresentation"><iframe id="cadrePresentation" title="Présentation"></iframe></div>
+    </main>
+    <nav>
+      <button data-onglet="Patron" class="actif"><span>🏠</span>Gestion</button>
+      <button data-onglet="Clients"><span>💳</span>Cartes</button>
+      <button data-onglet="Inscription"><span>✍️</span>Inscription</button>
+      <button data-onglet="Presentation"><span>✨</span>Présentation</button>
+    </nav>
+  </section>
+
+<script src="js/qrcode.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
+  // Session propre à l'appli du patron (séparée de l'appli administrateur sur le même appareil)
+  const CLE_SESSION = 'fidelite_pro_session';
+  const $ = (id) => document.getElementById(id);
+  const brut = (new URLSearchParams(location.search).get('r') || '').toLowerCase();
+  let slug = /^[a-z0-9-]{3,40}$/.test(brut) ? brut : '';
+  if (!slug) { try { slug = localStorage.getItem('fidelite_pro_resto') || ''; } catch {} }
+  let session = null, resto = null, pub = null, clients = [];
+
+  // ---------- session ----------
+  const charger = () => { try { return JSON.parse(localStorage.getItem(CLE_SESSION) || 'null'); } catch { return null; } };
+  const sauver = (s) => { session = s; try { s ? localStorage.setItem(CLE_SESSION, JSON.stringify(s)) : localStorage.removeItem(CLE_SESSION); } catch {} };
+  async function auth(chemin, corps) {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/' + chemin, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify(corps), credentials: 'omit' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error_description || d.msg || 'Connexion impossible');
+    return { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (d.expires_in || 3600), email: d.user && d.user.email };
+  }
+  async function jeton() {
+    if (!session) throw new Error('Non connecté');
+    if (session.expires_at - 60 < Date.now() / 1000) {
+      const autre = charger();
+      if (autre && autre.expires_at - 60 >= Date.now() / 1000) { session = autre; return session.access_token; }
+      try { const e = session.email; sauver(Object.assign(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }), { email: e })); }
+      catch { quitter(); throw new Error('Session expirée'); }
+    }
+    return session.access_token;
+  }
+  async function api(chemin, options = {}, anonyme = false) {
+    const h = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
+    if (!anonyme) h.Authorization = 'Bearer ' + await jeton();
+    const r = await fetch(SUPABASE_URL + chemin, { ...options, headers: h, credentials: 'omit', cache: 'no-store' });
+    const d = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((d && (d.message || d.msg)) || 'Erreur');
+    return d;
+  }
+  const couleur = (c) => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#1d1d1d';
+
+  // ---------- image du restaurant (avant même la connexion) ----------
+  async function habiller() {
+    if (!slug) return;
+    try { pub = ((await api('/rest/v1/rpc/restaurant_public', { method: 'POST', body: JSON.stringify({ p_slug: slug }) }, true)) || [])[0] || null; } catch { pub = null; }
+    if (!pub) return;
+    document.documentElement.style.setProperty('--c1', couleur(pub.couleur_principale));
+    $('couleurTheme').content = couleur(pub.couleur_principale);
+    document.title = pub.nom;
+    $('loginNom').textContent = pub.nom; $('enteteNom').textContent = pub.nom;
+    $('titreAppli').content = String(pub.nom).slice(0, 20);
+    const logoSur = (u) => u && u.startsWith(SUPABASE_URL + '/storage/v1/object/public/');
+    if (logoSur(pub.logo_url)) { $('loginLogo').src = pub.logo_url; $('loginLogo').classList.remove('hidden'); $('enteteLogo').src = pub.logo_url; $('enteteLogo').classList.remove('hidden'); }
+    if (logoSur(pub.icone_url)) $('iconeApple').href = pub.icone_url;
+    document.querySelector('link[rel=manifest]').href = SUPABASE_URL + '/functions/v1/manifest?m=pro&r=' + encodeURIComponent(slug);
+  }
+
+  // ---------- connexion ----------
+  $('btnLogin').addEventListener('click', async () => {
+    const b = $('btnLogin'); b.disabled = true; $('msgLogin').textContent = '';
+    try { sauver(await auth('token?grant_type=password', { email: $('loginEmail').value.trim(), password: $('loginMdp').value })); $('loginMdp').value = ''; await demarrer(); }
+    catch (e) { $('msgLogin').textContent = e.message === 'Invalid login credentials' ? 'Email ou mot de passe incorrect.' : e.message; }
+    finally { b.disabled = false; }
+  });
+  $('loginMdp').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+  function quitter() {
+    sauver(null);
+    ['cadrePatron', 'cadreClient', 'cadreAffiche', 'cadrePresentation'].forEach(id => { $(id).removeAttribute('src'); delete $(id).dataset.charge; });
+    $('vueApp').classList.add('hidden'); $('vueLogin').classList.remove('hidden');
+  }
+  $('btnLogout').addEventListener('click', quitter);
+
+  // ---------- onglets ----------
+  function ouvrir(nom) {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('actif', b.dataset.onglet === nom));
+    ['Patron', 'Clients', 'Inscription', 'Presentation', 'Affiche'].forEach(k => $('onglet' + k).classList.toggle('hidden', k !== nom));
+    const s = encodeURIComponent(resto.slug);
+    const charge = (id, url) => { if (!$(id).dataset.charge) { $(id).src = url; $(id).dataset.charge = '1'; } };
+    if (nom === 'Patron') charge('cadrePatron', 'patron.html?app=pro&resto=' + resto.id);
+    if (nom === 'Clients') chargerClients();
+    if (nom === 'Inscription') dessinerInscription();
+    if (nom === 'Presentation') charge('cadrePresentation', 'index.html');
+  }
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => ouvrir(b.dataset.onglet)));
+
+  // ---------- inscription : grand QR code à faire scanner au client ----------
+  const lienInscription = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'carte.html?r=' + encodeURIComponent(resto.slug);
+  function dessinerInscription() {
+    $('inscrNom').textContent = resto.nom;
+    $('inscrRegle').textContent = pub ? pub.tampons_requis + ' tampons = ' + pub.recompense : '';
+    const qr = qrcode(0, 'M'); qr.addData(lienInscription()); qr.make();
+    const n = qr.getModuleCount(), marge = 4, cv = $('qrInscription'), x = cv.getContext('2d'), t = cv.width, cel = t / (n + marge * 2);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, t, t); x.fillStyle = '#000';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+      if (qr.isDark(i, j)) x.fillRect(Math.floor((j + marge) * cel), Math.floor((i + marge) * cel), Math.ceil(cel), Math.ceil(cel));
+  }
+  $('btnPartagerLien').addEventListener('click', async () => {
+    const lien = lienInscription();
+    if (navigator.share) { try { await navigator.share({ title: resto.nom, text: 'Ma carte de fidélité ' + resto.nom, url: lien }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(lien); $('msgInscr').textContent = 'Lien copié'; } catch { $('msgInscr').textContent = lien; }
+  });
+  $('btnAffiche').addEventListener('click', () => {
+    if (!$('cadreAffiche').dataset.charge) { $('cadreAffiche').src = 'affiche.html?r=' + encodeURIComponent(resto.slug); $('cadreAffiche').dataset.charge = '1'; }
+    ouvrir('Affiche'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('actif', b.dataset.onglet === 'Inscription'));
+  });
+  $('btnRetourAffiche').addEventListener('click', () => ouvrir('Inscription'));
+
+  // ---------- clients ----------
+  async function chargerClients() {
+    try { clients = (await api('/rest/v1/clients?select=prenom,email,tampons,carte_token,derniere_visite&restaurant_id=eq.' + resto.id + '&order=derniere_visite.desc.nullslast&limit=1000')) || []; }
+    catch { clients = []; }
+    afficher();
+  }
+  function afficher() {
+    const q = $('cherche').value.trim().toLowerCase();
+    const liste = clients.filter(c => !q || (c.prenom || '').toLowerCase().includes(q) || (c.email || '').toLowerCase().includes(q));
+    const lignes = liste.map(c => {
+      const d = document.createElement('div'); d.className = 'ligne';
+      const b = document.createElement('b'); b.textContent = (c.prenom || '—') + ' · ' + c.tampons + ' tampon' + (c.tampons > 1 ? 's' : '');
+      const s = document.createElement('span'); s.textContent = c.email || '';
+      d.append(b, s);
+      d.addEventListener('click', () => {
+        document.querySelectorAll('.ligne').forEach(l => l.classList.remove('choisi')); d.classList.add('choisi');
+        $('cadreClient').src = 'carte.html?r=' + encodeURIComponent(resto.slug) + '&apercu=1&n=' + Date.now() + '#t=' + c.carte_token;
+      });
+      return d;
+    });
+    if (!lignes.length) { const v = document.createElement('p'); v.className = 'vide'; v.textContent = clients.length ? 'Aucun résultat' : 'Pas encore de client'; lignes.push(v); }
+    $('listeClients').replaceChildren(...lignes);
+  }
+  $('cherche').addEventListener('input', afficher);
+
+  // ---------- démarrage ----------
+  async function demarrer() {
+    // le restaurant de ce lien, s'il est accessible à ce compte (patron, serveur ou admin autorisé)
+    let rows = [];
+    if (slug) rows = await api('/rest/v1/restaurants?select=id,nom,slug,owner_id&slug=eq.' + encodeURIComponent(slug));
+    if (!rows.length) rows = await api('/rest/v1/restaurants?select=id,nom,slug,owner_id&order=created_at&limit=1');
+    if (!rows.length) { sauver(null); $('msgLogin').textContent = "Ce compte n'a accès à aucun restaurant."; return; }
+    resto = rows[0];
+    if (resto.slug !== slug) { slug = resto.slug; await habiller(); }
+    try { localStorage.setItem('fidelite_pro_resto', slug); } catch {}
+    $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
+    ouvrir('Patron');
+  }
+
+  // ---------- installation sur l'écran d'accueil ----------
+  const installee = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (!installee) $('bandeauInstaller').classList.remove('hidden');
+  $('btnInstaller').addEventListener('click', () => $('aideInstaller').classList.toggle('hidden'));
+  let invitation = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e; $('btnInstallerAndroid').style.display = 'block'; });
+  $('btnInstallerAndroid').addEventListener('click', async () => { if (!invitation) return; invitation.prompt(); await invitation.userChoice.catch(() => {}); invitation = null; $('bandeauInstaller').classList.add('hidden'); $('aideInstaller').classList.add('hidden'); });
+
+  (async () => {
+    await habiller();
+    session = charger();
+    if (session) { try { await demarrer(); return; } catch { sauver(null); } }
+    $('vueLogin').classList.remove('hidden');
+  })();
+})();
+</script>
+</body>
+</html>

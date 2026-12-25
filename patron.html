@@ -419,8 +419,10 @@
   const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
   // Dans la grande appli (app.html), les pages partagent une seule connexion.
-  const MODE_APPLI = new URLSearchParams(location.search).get('app') === '1';
-  const CLE_SESSION = MODE_APPLI ? 'fidelite_app_session' : 'fidelite_patron_session';
+  // app=1 : dans l'appli administrateur (app.html) ; app=pro : dans l'appli du patron (pro.html)
+  const PARAM_APPLI = new URLSearchParams(location.search).get('app');
+  const MODE_APPLI = PARAM_APPLI === '1' || PARAM_APPLI === 'pro';
+  const CLE_SESSION = PARAM_APPLI === 'pro' ? 'fidelite_pro_session' : PARAM_APPLI === '1' ? 'fidelite_app_session' : 'fidelite_patron_session';
   // L'administrateur peut ouvrir l'espace d'un restaurant précis : patron.html?resto=<id>
   const RESTO_CHOISI = (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.exec(new URLSearchParams(location.search).get('resto') || '') || [null])[0];
   // QR de carte : nouveau format (lien …/patron.html#carte=TOKEN) et ancien format (FIDELITE:TOKEN)
@@ -614,16 +616,8 @@
   let invitationAndroid = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationAndroid = e; $('btnInstallerAndroid').classList.remove('hidden'); });
   const dejaInstallee = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  $('btnInstallerAppli').addEventListener('click', () => {
-    if (!resto) return;
-    $('installIcone').src = resto.icone_url || 'icones/patron-180.png';
-    $('installNom').textContent = resto.nom + ' — Patron';
-    const deja = dejaInstallee();
-    $('installDeja').classList.toggle('hidden', !deja);
-    $('installDeja').textContent = deja ? '✅ Vous êtes déjà dans l\'appli installée.' : '';
-    $('installIos').classList.toggle('hidden', deja);
-    $('panneauInstaller').classList.remove('hidden'); document.body.style.overflow = 'hidden';
-  });
+  // « Mon appli » ouvre l'appli complète du patron (à installer depuis là)
+  $('btnInstallerAppli').addEventListener('click', () => { if (resto) location.href = DOSSIER + 'pro.html?r=' + encodeURIComponent(resto.slug); });
   $('btnInstallerAndroid').addEventListener('click', async () => {
     if (!invitationAndroid) return;
     invitationAndroid.prompt(); await invitationAndroid.userChoice.catch(() => {}); invitationAndroid = null;
@@ -655,7 +649,10 @@
     $('restoRegle').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
     document.title = resto.nom + ' — Espace patron';
     $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
-    if (MODE_APPLI) $('appnav').classList.add('hidden'); // dans la grande appli, ces vues ont déjà leurs onglets
+    // Les vues Page client / Inscription sont des onglets de l'appli (pro.html ou app.html) : plus de barre ici
+    $('appnav').classList.add('hidden');
+    $('btnInstallerAppli').classList.toggle('hidden', MODE_APPLI);
+    if (PARAM_APPLI === 'pro') $('restoNom').classList.add('hidden');
     personnaliserAppli();
     if (estPatron) remplirReglages();
     // l'accord ne se donne que par le vrai patron (pas par l'administrateur qui regarde son espace)

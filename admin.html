@@ -256,21 +256,23 @@
     // --- envoyer son appli au patron ---
     if (r.patron_email) {
       const msgApp = el('div', { className: 'msg' });
-      const texte = 'Bonjour, voici votre appli fidélité « ' + r.nom + ' » :\n' + BASE + 'patron.html\n\n'
-        + 'Identifiant : ' + r.patron_email + '\nMot de passe : celui que je vous ai donné (ou « Mot de passe oublié » sur la page).\n\n'
-        + 'Pour l\'installer comme une appli : ouvrez le lien puis touchez « 📲 Mon appli » et suivez les étapes (iPhone : Safari → Partager → « Sur l\'écran d\'accueil »).\n\n'
-        + 'Lien à donner à vos clients pour s\'inscrire : ' + lien;
-      const bPart = el('button', { className: 'petit', text: '📤 Envoyer l\'appli (WhatsApp, SMS, Mail…)' });
+      const lienPro = BASE + 'pro.html?r=' + encodeURIComponent(r.slug);
+      const texte = 'Bonjour, voici votre appli « ' + r.nom + ' » :\n' + lienPro + '\n\n'
+        + 'Identifiant : ' + r.patron_email + '\n'
+        + 'Pour l\'installer : ouvrez le lien dans Safari, puis Partager → « Sur l\'écran d\'accueil ».';
+      const bOuvrir = el('button', { className: 'grey petit', text: 'Ouvrir son appli' });
+      bOuvrir.addEventListener('click', () => window.open(lienPro, '_blank', 'noopener'));
+      const bPart = el('button', { className: 'petit', text: '📤 Envoyer' });
       bPart.addEventListener('click', async () => {
         if (navigator.share) { try { await navigator.share({ title: 'Votre appli fidélité ' + r.nom, text: texte }); msg(msgApp, 'Message prêt à envoyer.', true); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
         try { await navigator.clipboard.writeText(texte); msg(msgApp, 'Message copié : collez-le dans WhatsApp, un SMS ou un mail au patron.', true); }
         catch { msg(msgApp, texte, true); }
       });
-      const bMail = el('button', { className: 'grey petit', text: '✉️ Mail automatique au patron' });
+      const bMail = el('button', { className: 'grey petit', text: '✉️ Mail automatique' });
       bMail.addEventListener('click', async () => { bMail.disabled = true; try { const d = await comptes({ action: 'envoyer_appli', restaurant_id: r.id }); msg(msgApp, d.message + ' (avec un lien pour choisir son mot de passe).', true); } catch (e) { msg(msgApp, e.message); } finally { bMail.disabled = false; } });
-      boite.appendChild(el('details', {}, [el('summary', { text: '📲 Envoyer son appli au patron' }),
-        el('p', { className: 'meta', style: 'margin:0 0 8px', text: '« Envoyer » ouvre le partage de votre appareil (WhatsApp, Messages, Mail) avec un message tout prêt : lien de son appli, identifiant, comment l\'installer, lien d\'inscription pour ses clients. Le mail automatique contient en plus un lien pour qu\'il choisisse lui-même son mot de passe.' }),
-        el('div', { className: 'boutons' }, [bPart, bMail]), msgApp]));
+      boite.appendChild(el('details', {}, [el('summary', { text: '📲 Appli du patron' }),
+        el('div', { className: 'meta', style: 'margin:0 0 8px;overflow-wrap:anywhere', text: lienPro }),
+        el('div', { className: 'boutons' }, [bOuvrir, bPart, bMail]), msgApp]));
     }
     const ouvrir = (url) => () => window.open(url, '_blank', 'noopener');
     const b1 = el('button', { className: 'grey petit', text: 'Page client' }); b1.addEventListener('click', ouvrir(lien));

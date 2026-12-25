@@ -13,14 +13,16 @@ Deno.serve(async (req) => {
   const entetes = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=300" };
   const params = new URL(req.url).searchParams;
   const slug = (params.get("r") ?? "").toLowerCase();
-  const patron = params.get("m") === "patron"; // appli du patron (espace patron) au lieu de la carte client
+  const patron = params.get("m") === "patron"; // espace patron seul (ancien lien)
+  const pro = params.get("m") === "pro"; // appli du patron complète (pro.html)
   let r: Record<string, string> | null = null;
   if (/^[a-z0-9-]{3,40}$/.test(slug)) {
     const { data } = await db.rpc("restaurant_public", { p_slug: slug });
     r = (data && data[0]) || null;
   }
-  const debut = patron ? `${SITE}/patron.html` : r ? `${SITE}/carte.html?r=${encodeURIComponent(r.slug)}` : `${SITE}/carte.html`;
-  const generique = patron ? "patron" : "carte";
+  const debut = pro ? `${SITE}/pro.html${r ? `?r=${encodeURIComponent(r.slug)}` : ""}`
+    : patron ? `${SITE}/patron.html` : r ? `${SITE}/carte.html?r=${encodeURIComponent(r.slug)}` : `${SITE}/carte.html`;
+  const generique = patron || pro ? "patron" : "carte";
   const icones = r && r.icone_url
     ? [
       { src: r.icone_petite_url || r.icone_url, sizes: "192x192", type: "image/png" },
@@ -32,8 +34,8 @@ Deno.serve(async (req) => {
     ];
   const manifest = {
     id: patron && r ? `${SITE}/patron.html?r=${encodeURIComponent(r.slug)}` : debut,
-    name: patron ? (r ? `${r.nom} — Patron` : "Espace patron") : r ? `${r.nom} — Ma carte` : "Ma carte de fidélité",
-    short_name: patron ? (r ? `${String(r.nom).slice(0, 9)} Pro` : "Patron") : r ? String(r.nom).slice(0, 12) : "Ma carte",
+    name: pro ? (r ? `${r.nom} Pro` : "Espace pro") : patron ? (r ? `${r.nom} — Patron` : "Espace patron") : r ? `${r.nom} — Ma carte` : "Ma carte de fidélité",
+    short_name: pro ? (r ? `${String(r.nom).slice(0, 8)} Pro` : "Pro") : patron ? (r ? `${String(r.nom).slice(0, 9)} Pro` : "Patron") : r ? String(r.nom).slice(0, 12) : "Ma carte",
     start_url: debut,
     scope: `${SITE}/`,
     display: "standalone",

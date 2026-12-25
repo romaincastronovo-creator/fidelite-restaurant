@@ -137,6 +137,7 @@ Deno.serve(async (req) => {
         if (!email) return erreur("Email du patron introuvable");
         if (!RESEND_API_KEY) return erreur("Envoi de mails non configuré");
         const { data: lien, error: errLien } = await db.auth.admin.generateLink({ type: "recovery", email, options: { redirectTo: `${SITE}/patron.html` } });
+        // (après avoir choisi son mot de passe, le patron ouvre son appli pro.html avec le bouton 2)
         if (errLien) throw errLien;
         const c1 = /^#[0-9a-fA-F]{6}$/.test(resto.couleur_principale ?? "") ? resto.couleur_principale : "#c0392b";
         const bouton = (href: string, texte: string) =>
@@ -147,10 +148,9 @@ Deno.serve(async (req) => {
           <p><b>1. Choisissez votre mot de passe</b> (lien valable 1 heure) :</p>
           ${bouton(lien.properties.action_link, "Choisir mon mot de passe")}
           <p style="font-size:13px;color:#666">Lien expiré ? Ouvrez <a href="${SITE}/patron.html">votre espace patron</a>, puis « Mot de passe oublié ». Votre identifiant : <b>${esc(email)}</b></p>
-          <p><b>2. Installez l'appli</b> (gratuit, sans App Store) : ouvrez votre espace patron puis touchez <b>📲 Mon appli</b>.<br>
-          iPhone / iPad : dans Safari, bouton Partager → « Sur l'écran d'accueil ».<br>Android : menu ⋮ → « Installer l'application ».</p>
-          <p><b>3. Faites inscrire vos clients</b> avec ce lien ou l'affiche QR (bouton ✍️ Inscription dans l'appli) :<br>
-          <a href="${SITE}/carte.html?r=${encodeURIComponent(resto.slug)}">${SITE}/carte.html?r=${esc(resto.slug)}</a></p>
+          <p><b>2. Installez votre appli</b> (gratuit, sans App Store) :</p>
+          ${bouton(`${SITE}/pro.html?r=${encodeURIComponent(resto.slug)}`, "Ouvrir mon appli")}
+          <p style="font-size:13px;color:#666">iPhone / iPad : dans Safari, Partager → « Sur l'écran d'accueil ». Android : menu ⋮ → « Installer l'application ».</p>
           <p style="font-size:12px;color:#888">Mail envoyé à la demande de votre prestataire du programme de fidélité. Ne transférez pas ce mail : le premier lien donne accès à votre compte.</p></div>`;
         const r = await fetch("https://api.resend.com/emails", {
           method: "POST",
