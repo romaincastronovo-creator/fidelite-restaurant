@@ -233,6 +233,46 @@
       </div>
 
       <div class="card">
+        <h2>Mes mails</h2>
+        <details class="info"><summary>ⓘ</summary><p class="meta">Écrivez le mail que vous voulez et choisissez quand il part : à une date, chaque mois, après une inscription, une visite ou une récompense. Seuls les clients qui ont accepté les offres le reçoivent, au maximum un de ces mails par jour.</p></details>
+        <button class="full" id="btnNouveauMail" style="margin:12px 0 0">➕ Nouveau mail</button>
+        <ul class="list" id="listeMailsPerso"></ul>
+        <p class="meta center hidden" id="aucunMailPerso">Aucun pour l'instant</p>
+        <div id="editeurPerso" class="hidden" style="border-top:1px solid #eee;margin-top:12px;padding-top:4px">
+          <label for="mpNom">Nom <span style="font-weight:400;color:#888">(pour vous)</span></label>
+          <input type="text" id="mpNom" maxlength="60" placeholder="Merci de votre visite">
+          <label for="mpQuand">Quand</label>
+          <select id="mpQuand" style="width:100%;padding:12px;border:1px solid #d5d5d5;border-radius:12px;font-size:1rem;background:#fff">
+            <option value="date">Une fois, à une date</option>
+            <option value="mensuel">Chaque mois</option>
+            <option value="inscription">Après l'inscription</option>
+            <option value="visite">Après chaque visite</option>
+            <option value="visites">À la Xe visite</option>
+            <option value="recompense">Après une récompense</option>
+          </select>
+          <div id="mpZoneDate"><label for="mpDate">Date et heure</label><input type="datetime-local" id="mpDate"></div>
+          <div id="mpZoneJourMois" class="hidden"><label for="mpJourMois">Le jour du mois (1 à 28), vers 10 h</label><input type="number" id="mpJourMois" min="1" max="28" value="1"></div>
+          <div id="mpZoneJours" class="hidden"><label for="mpJours" id="mpJoursLabel">Après (jours)</label><input type="number" id="mpJours" min="0" max="365" value="1"></div>
+          <div id="mpZoneNombre" class="hidden"><label for="mpNombre">À la visite n°</label><input type="number" id="mpNombre" min="2" max="100" value="5"></div>
+          <label for="mpSujet">Objet</label><input type="text" id="mpSujet" maxlength="150">
+          <label for="mpTitre">Titre</label><input type="text" id="mpTitre" maxlength="120">
+          <label for="mpCorps">Texte</label><textarea id="mpCorps" maxlength="2000" style="min-height:150px"></textarea>
+          <div id="mpPuces" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+          <label for="mpBouton">Bouton</label><input type="text" id="mpBouton" maxlength="40" value="Voir ma carte">
+          <label>Photo</label>
+          <img id="mpImg" class="hidden" alt="" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:6px">
+          <input type="file" id="mpFichier" accept="image/jpeg,image/png,image/webp">
+          <button type="button" class="grey hidden" id="mpRetirer" style="padding:8px 12px;font-size:.85rem;margin-top:6px">Retirer</button>
+          <div class="pref" style="border-bottom:0"><div><strong>Actif</strong></div><label class="switch"><input type="checkbox" id="mpActif" checked><span></span></label></div>
+          <label>Aperçu</label>
+          <div class="apercu" id="mpApercu" style="margin-top:0"></div>
+          <div class="actions" style="margin-top:14px"><button id="mpEnregistrer">Enregistrer</button><button class="ghost" id="mpFermer">Fermer</button></div>
+          <button class="danger hidden" id="mpSupprimer" style="width:100%;margin-top:8px;padding:10px;font-size:.9rem">Supprimer ce mail</button>
+          <div class="msg" id="mpMsg"></div>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Mettre un plat à la une</h2>
         <p class="meta" style="margin:0" id="nbDestinataires"></p>
         <label for="campTitre">Titre</label>
@@ -668,7 +708,7 @@
     if (b.dataset.onglet !== 'ongletScan') arreterScan();
     if (b.dataset.onglet === 'ongletStats') chargerStats().catch(() => {});
     if (b.dataset.onglet === 'ongletResto') { remplirResto(); chargerEquipe(); }
-    if (b.dataset.onglet === 'ongletMails') { chargerEnvois().catch(() => {}); majDestinataires(); chargerCampagnes().catch(e => msg($('msgCampagne'), e.message)); }
+    if (b.dataset.onglet === 'ongletMails') { chargerEnvois().catch(() => {}); chargerMailsPerso().catch(e => msg($('mpMsg'), e.message)); majDestinataires(); chargerCampagnes().catch(e => msg($('msgCampagne'), e.message)); }
   }));
 
   // ---------- scanner ----------
@@ -1156,6 +1196,174 @@
     catch (e) { $('editeursMails').textContent = 'Impossible de charger les mails : ' + e.message; }
   }
 
+  // ---------- mails : mes mails (créés par le patron) ----------
+  const QUAND_PERSO = {
+    date: { ex: ['Fermeture exceptionnelle', 'Infos pratiques — {restaurant}', 'Bonjour {prenom},\n\nNous serons fermés le … . À très vite !'] },
+    mensuel: { ex: ['Le mois chez nous', 'Ce mois-ci chez {restaurant}', 'Bonjour {prenom},\n\nVoici les nouveautés du mois : …'] },
+    inscription: { ex: ['Une semaine après l\'inscription', 'Alors {prenom}, on vous revoit bientôt ?', 'Bonjour {prenom},\n\nMerci de nous avoir rejoints ! Votre carte : {tampons}/{tampons_requis}.'] },
+    visite: { ex: ['Merci de votre visite', 'Merci de votre visite, {prenom} !', 'Bonjour {prenom},\n\nMerci d\'être passé chez {restaurant}. Plus que {reste} avant {recompense} !'] },
+    visites: { ex: ['Client fidèle', 'Merci pour votre fidélité, {prenom}', 'Bonjour {prenom},\n\nVous êtes un habitué de {restaurant} : merci !'] },
+    recompense: { ex: ['Bravo pour la récompense', 'Bravo {prenom} !', 'Bonjour {prenom},\n\nVous avez gagné {recompense}. Une nouvelle carte commence !'] }
+  };
+  let mailsPerso = [], mailPersoOuvert = null, mpPhoto = { blob: null, url: null };
+  const VARS_PERSO = ['prenom', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste'];
+
+  function descQuand(m) {
+    const j = (n) => n + ' jour' + (n > 1 ? 's' : '');
+    switch (m.declencheur) {
+      case 'date': return 'Le ' + dateHeure(m.envoi_le);
+      case 'mensuel': return 'Chaque mois, le ' + m.jour_mois;
+      case 'inscription': return j(m.jours) + ' après l\'inscription';
+      case 'visite': return j(m.jours) + ' après chaque visite';
+      case 'visites': return 'À la ' + m.nombre + 'e visite';
+      case 'recompense': return m.jours ? j(m.jours) + ' après une récompense' : 'Le jour d\'une récompense';
+    }
+    return '';
+  }
+  function majZonesQuand() {
+    const q = $('mpQuand').value;
+    $('mpZoneDate').classList.toggle('hidden', q !== 'date');
+    $('mpZoneJourMois').classList.toggle('hidden', q !== 'mensuel');
+    $('mpZoneJours').classList.toggle('hidden', !['inscription', 'visite', 'recompense'].includes(q));
+    $('mpZoneNombre').classList.toggle('hidden', q !== 'visites');
+    $('mpJoursLabel').textContent = q === 'recompense' ? 'Après (jours, 0 = le jour même)' : 'Après (jours)';
+    $('mpJours').min = q === 'recompense' ? 0 : 1;
+    if (q === 'date' && !$('mpDate').value) {
+      const d = new Date(Date.now() + 24 * 3600e3); d.setMinutes(0, 0, 0); d.setHours(11);
+      $('mpDate').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+  }
+  function remplirExemple(q) {
+    const ex = QUAND_PERSO[q].ex;
+    $('mpNom').value = ex[0]; $('mpSujet').value = ex[1]; $('mpTitre').value = ex[1]; $('mpCorps').value = ex[2];
+  }
+  $('mpQuand').addEventListener('change', () => {
+    majZonesQuand();
+    // nouveau mail pas encore modifié : on propose l'exemple du moment choisi
+    if (!mailPersoOuvert && $('editeurPerso').dataset.touche !== '1') remplirExemple($('mpQuand').value);
+    apercuPerso();
+  });
+  ['mpNom', 'mpSujet', 'mpTitre', 'mpCorps', 'mpBouton'].forEach(i => $(i).addEventListener('input', () => { $('editeurPerso').dataset.touche = '1'; apercuPerso(); }));
+  ['mpSujet', 'mpTitre', 'mpCorps', 'mpBouton'].forEach(i => $(i).addEventListener('focus', () => { $('editeurPerso').dataset.cible = i; }));
+  VARS_PERSO.forEach(v => {
+    const b = el('button', { type: 'button', className: 'grey', style: 'padding:6px 9px;font-size:.8rem;border-radius:99px', text: '{' + v + '}' });
+    b.addEventListener('click', () => {
+      const c = $($('editeurPerso').dataset.cible || 'mpCorps'); const pos = c.selectionStart ?? c.value.length;
+      c.value = c.value.slice(0, pos) + '{' + v + '}' + c.value.slice(c.selectionEnd ?? pos);
+      c.focus(); c.selectionStart = c.selectionEnd = pos + v.length + 2; apercuPerso();
+    });
+    $('mpPuces').appendChild(b);
+  });
+
+  function apercuPerso() {
+    const v = exemple({ type: 'perso' });
+    const a = $('mpApercu'); a.replaceChildren();
+    a.appendChild(el('div', { className: 'meta', style: 'margin-bottom:8px', text: 'Objet : ' + remplirModele($('mpSujet').value, v, false) }));
+    const boite = el('div', { className: 'boite' });
+    boite.appendChild(el('div', { style: 'color:var(--c1);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:1px', text: resto.nom }));
+    boite.appendChild(el('div', { style: 'font-size:1.25rem;font-weight:700;margin-top:8px', text: remplirModele($('mpTitre').value, v, false) }));
+    if (mpPhoto.blob || mpPhoto.url) boite.appendChild(el('img', { src: $('mpImg').src, alt: '' }));
+    boite.appendChild(el('div', { style: 'margin-top:10px;line-height:1.5;white-space:pre-wrap', text: remplirModele($('mpCorps').value, v, true) }));
+    boite.appendChild(el('div', { style: 'display:inline-block;margin-top:12px;background:var(--c1);color:#fff;font-weight:700;padding:10px 16px;border-radius:8px', text: $('mpBouton').value || 'Voir ma carte' }));
+    a.appendChild(boite);
+  }
+
+  $('mpFichier').addEventListener('change', async () => {
+    const f = $('mpFichier').files[0]; if (!f) return;
+    try {
+      const bm = await createImageBitmap(f); const e = Math.min(1, 1200 / Math.max(bm.width, bm.height));
+      const c = document.createElement('canvas'); c.width = Math.round(bm.width * e); c.height = Math.round(bm.height * e);
+      c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+      mpPhoto.blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+      $('mpImg').src = URL.createObjectURL(mpPhoto.blob); $('mpImg').classList.remove('hidden'); $('mpRetirer').classList.remove('hidden'); apercuPerso();
+    } catch { msg($('mpMsg'), 'Impossible de lire cette photo.'); }
+  });
+  $('mpRetirer').addEventListener('click', () => { mpPhoto = { blob: null, url: null }; $('mpFichier').value = ''; $('mpImg').classList.add('hidden'); $('mpRetirer').classList.add('hidden'); apercuPerso(); });
+
+  function ouvrirMailPerso(m) {
+    mailPersoOuvert = m || null;
+    const z = $('editeurPerso'); z.classList.remove('hidden'); z.dataset.touche = m ? '1' : ''; z.dataset.cible = '';
+    $('mpMsg').textContent = ''; $('mpFichier').value = '';
+    $('mpQuand').value = m ? m.declencheur : 'visite';
+    $('mpDate').value = m && m.envoi_le ? new Date(new Date(m.envoi_le).getTime() - new Date(m.envoi_le).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+    $('mpJourMois').value = m && m.jour_mois || 1; $('mpJours').value = m && m.jours != null ? m.jours : 1; $('mpNombre').value = m && m.nombre || 5;
+    if (m) { $('mpNom').value = m.nom; $('mpSujet').value = m.sujet; $('mpTitre').value = m.titre; $('mpCorps').value = m.corps; $('mpBouton').value = m.bouton; }
+    else { remplirExemple('visite'); $('mpBouton').value = 'Voir ma carte'; }
+    $('mpActif').checked = m ? m.actif : true;
+    mpPhoto = { blob: null, url: m && m.image_url || null };
+    $('mpImg').classList.toggle('hidden', !mpPhoto.url); if (mpPhoto.url) $('mpImg').src = mpPhoto.url;
+    $('mpRetirer').classList.toggle('hidden', !mpPhoto.url);
+    $('mpSupprimer').classList.toggle('hidden', !m); $('mpSupprimer').dataset.confirm = ''; $('mpSupprimer').textContent = 'Supprimer ce mail';
+    majZonesQuand(); apercuPerso();
+    z.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('btnNouveauMail').addEventListener('click', () => ouvrirMailPerso(null));
+  $('mpFermer').addEventListener('click', () => { $('editeurPerso').classList.add('hidden'); mailPersoOuvert = null; });
+
+  $('mpEnregistrer').addEventListener('click', async () => {
+    const b = $('mpEnregistrer'), m = $('mpMsg'), q = $('mpQuand').value;
+    const nom = $('mpNom').value.trim(), sujet = $('mpSujet').value.trim(), titre = $('mpTitre').value.trim(), corps = $('mpCorps').value.trim(), btn = $('mpBouton').value.trim();
+    if (nom.length < 2) return msg(m, 'Donnez un nom à ce mail.');
+    if (sujet.length < 3) return msg(m, 'L\'objet doit faire au moins 3 caractères.');
+    if (!titre) return msg(m, 'Le titre est obligatoire.');
+    if (corps.length < 5) return msg(m, 'Le texte est trop court.');
+    if (btn.length < 2) return msg(m, 'Le texte du bouton est obligatoire.');
+    const p = { p_id: mailPersoOuvert ? mailPersoOuvert.id : null, p_nom: nom, p_sujet: sujet, p_titre: titre, p_corps: corps, p_bouton: btn,
+      p_image_url: null, p_declencheur: q, p_jours: null, p_nombre: null, p_jour_mois: null, p_envoi_le: null, p_actif: $('mpActif').checked, p_resto: resto.id };
+    if (q === 'date') { const d = new Date($('mpDate').value); if (!$('mpDate').value || isNaN(d)) return msg(m, 'Choisissez la date et l\'heure.'); p.p_envoi_le = d.toISOString(); }
+    if (q === 'mensuel') p.p_jour_mois = parseInt($('mpJourMois').value, 10);
+    if (['inscription', 'visite', 'recompense'].includes(q)) p.p_jours = parseInt($('mpJours').value, 10);
+    if (q === 'visites') p.p_nombre = parseInt($('mpNombre').value, 10);
+    b.disabled = true;
+    try {
+      if (mpPhoto.blob) {
+        const chemin = resto.id + '/' + crypto.randomUUID() + '.jpg';
+        const jeton = await jetonValide();
+        const rep = await fetch(SUPABASE_URL + '/storage/v1/object/campagnes/' + chemin, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jeton, 'Content-Type': 'image/jpeg' }, body: mpPhoto.blob, credentials: 'omit' });
+        if (!rep.ok) throw new Error('Envoi de la photo impossible.');
+        mpPhoto = { blob: null, url: SUPABASE_URL + '/storage/v1/object/public/campagnes/' + chemin };
+      }
+      p.p_image_url = mpPhoto.url;
+      const id = await rpc('enregistrer_mail_perso', p);
+      await chargerMailsPerso();
+      mailPersoOuvert = mailsPerso.find(x => x.id === id) || null;
+      $('mpSupprimer').classList.toggle('hidden', !mailPersoOuvert);
+      msg(m, 'Enregistré' + (p.p_actif ? ' : ' + descQuand(mailPersoOuvert || {}).toLowerCase() + '.' : ' (coupé).'), true);
+    } catch (e) { msg(m, e.message); }
+    finally { b.disabled = false; }
+  });
+
+  $('mpSupprimer').addEventListener('click', async () => {
+    const b = $('mpSupprimer');
+    if (!mailPersoOuvert) return;
+    if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Confirmer la suppression ?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = 'Supprimer ce mail'; }, 5000); return; }
+    b.disabled = true;
+    try { await rpc('supprimer_mail_perso', { p_id: mailPersoOuvert.id }); $('editeurPerso').classList.add('hidden'); mailPersoOuvert = null; await chargerMailsPerso(); }
+    catch (e) { msg($('mpMsg'), e.message); }
+    finally { b.disabled = false; }
+  });
+
+  async function chargerMailsPerso() {
+    const rid = 'restaurant_id=eq.' + encodeURIComponent(resto.id);
+    const [liste, envois] = await Promise.all([
+      api('/rest/v1/mails_perso?select=*&' + rid + '&order=created_at.asc'),
+      api('/rest/v1/envois_mails?select=mail_perso_id&type=eq.perso&statut=eq.' + encodeURIComponent('envoyé') + '&' + rid + '&limit=10000').catch(() => [])
+    ]);
+    mailsPerso = liste || [];
+    const nb = {}; (envois || []).forEach(e => { nb[e.mail_perso_id] = (nb[e.mail_perso_id] || 0) + 1; });
+    const ul = $('listeMailsPerso'); ul.replaceChildren();
+    $('aucunMailPerso').classList.toggle('hidden', mailsPerso.length > 0);
+    mailsPerso.forEach(mp => {
+      const passe = mp.declencheur === 'date' && new Date(mp.envoi_le) < new Date();
+      const li = el('li', {}, [
+        el('div', {}, [el('div', { className: 'nom', text: mp.nom }), el('div', { className: 'sous', text: descQuand(mp) + (nb[mp.id] ? ' · ' + pluriel(nb[mp.id], 'envoi') : '') })]),
+        el('span', { className: 'statut ' + (!mp.actif ? 'annulee' : passe ? 'envoyee' : 'programmee'), text: !mp.actif ? 'Coupé' : passe ? 'Parti' : 'Activé' })
+      ]);
+      li.addEventListener('click', () => ouvrirMailPerso(mp));
+      ul.appendChild(li);
+    });
+  }
+
   // ---------- mails : campagnes ----------
   let photoBlob = null;
   const LIBELLES = { programmee: 'Programmée', en_cours: 'En cours', envoyee: 'Envoyée', annulee: 'Annulée' };
@@ -1510,13 +1718,13 @@
   });
 
   // ---------- suivi des mails ----------
-  const NOMS_MAILS = { inactivite: '« Vous nous manquez »', proche: '« Plus que X tampons »', anniversaire: 'Anniversaire', campagne: 'Plat à la une', bienvenue: 'Bienvenue (appli)', inscription: 'Parrainage : ami inscrit', parrainage: 'Parrainage : bonus arrivé' };
+  const NOMS_MAILS = { inactivite: '« Vous nous manquez »', proche: '« Plus que X tampons »', anniversaire: 'Anniversaire', campagne: 'Plat à la une', perso: 'Mail perso', bienvenue: 'Bienvenue (appli)', inscription: 'Parrainage : ami inscrit', parrainage: 'Parrainage : bonus arrivé' };
   async function chargerEnvois() {
     const rid = 'restaurant_id=eq.' + encodeURIComponent(resto.id);
     const debut = new Date(); debut.setDate(1); debut.setHours(0, 0, 0, 0);
     const depuis = 'created_at=gte.' + encodeURIComponent(debut.toISOString());
     const [a, b, ma, mb] = await Promise.all([
-      api('/rest/v1/envois_mails?select=type,statut,created_at,clients(prenom)&' + rid + '&order=id.desc&limit=40'),
+      api('/rest/v1/envois_mails?select=type,statut,created_at,clients(prenom),mails_perso(nom)&' + rid + '&order=id.desc&limit=40'),
       api('/rest/v1/mouvements?select=type,mail_statut,created_at,clients(prenom)&mail_statut=not.is.null&' + rid + '&order=id.desc&limit=40'),
       api('/rest/v1/envois_mails?select=statut&' + rid + '&' + depuis),
       api('/rest/v1/mouvements?select=mail_statut&mail_statut=not.is.null&' + rid + '&' + depuis)
@@ -1533,7 +1741,7 @@
       const s2 = document.createElement('span'); s2.textContent = l; s2.style.fontSize = '.8rem';
       d.append(b2, s2); t.appendChild(d);
     });
-    const tous = (a || []).map(x => ({ type: x.type, statut: x.statut, date: x.created_at, prenom: x.clients && x.clients.prenom }))
+    const tous = (a || []).map(x => ({ type: x.type, nom: x.mails_perso && x.mails_perso.nom, statut: x.statut, date: x.created_at, prenom: x.clients && x.clients.prenom }))
       .concat((b || []).map(x => ({ type: x.type, statut: x.mail_statut, date: x.created_at, prenom: x.clients && x.clients.prenom })))
       .sort((x, y) => new Date(y.date) - new Date(x.date)).slice(0, 40);
     const ul = $('listeEnvois'); ul.replaceChildren();
@@ -1542,7 +1750,7 @@
       const ok = e.statut === 'envoyé', ignore = /^ignoré/.test(e.statut || '');
       const li = document.createElement('li'); li.style.cursor = 'default';
       const g = document.createElement('div');
-      const n = document.createElement('div'); n.className = 'nom'; n.textContent = (NOMS_MAILS[e.type] || e.type) + (e.prenom ? ' → ' + e.prenom : '');
+      const n = document.createElement('div'); n.className = 'nom'; n.textContent = (e.nom ? '« ' + e.nom + ' »' : NOMS_MAILS[e.type] || e.type) + (e.prenom ? ' → ' + e.prenom : '');
       const s2 = document.createElement('div'); s2.className = 'sous';
       s2.textContent = new Date(e.date).toLocaleString('fr-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (ok || !e.statut ? '' : ' · ' + e.statut.replace(/^erreur Resend 403.*own email address.*$/i, 'refusé : mode test (pas de nom de domaine)').slice(0, 90));
       g.append(n, s2);
