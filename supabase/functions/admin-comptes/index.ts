@@ -78,6 +78,9 @@ Deno.serve(async (req) => {
         if (!EMAIL.test(email)) return erreur("Email invalide");
         let uid = (await db.rpc("uid_par_email", { p_email: email })).data as string | null;
         let cree = false;
+        // un compte administrateur ne peut jamais devenir patron (sinon l'accord du patron n'aurait plus de sens)
+        if (uid && (await db.from("admins").select("user_id").eq("user_id", uid).maybeSingle()).data) return erreur("Ce compte est administrateur : utilisez un autre email pour le patron.");
+        if (uid && uid === resto.owner_id) return erreur("C'est déjà le patron de ce restaurant.");
         if (!uid) {
           if (!mdpValide(c.mot_de_passe)) return erreur("Mot de passe : 10 caractères minimum");
           uid = await creerCompte(email, c.mot_de_passe);

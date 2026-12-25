@@ -13,131 +13,220 @@
 <meta name="theme-color" content="#1d1d1d">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<title>Programme fidélité — Mon appli</title>
+<title>Fidélité — Administration</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #eef0f3; color: #1d1d1d; display: flex; flex-direction: column; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f2f3f5; color: #1d1d1d; display: flex; flex-direction: column; }
   .hidden { display: none !important; }
-  .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
-  h1 { margin: 0; font-size: 1.4rem; }
-  label { display: block; font-size: .9rem; margin: 12px 0 5px; font-weight: 500; }
-  input, select { width: 100%; padding: 12px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; color: inherit; }
-  button { padding: 12px 14px; border: 0; border-radius: 12px; background: #1d1d1d; color: #fff; font-size: .95rem; font-weight: 600; cursor: pointer; }
-  button.grey { background: #eee; color: #333; }
+  h1, h2, h3 { margin: 0; }
+  label { display: block; font-size: .88rem; margin: 12px 0 5px; font-weight: 600; color: #444; }
+  input, select { width: 100%; padding: 12px; border: 1px solid #d8d8d8; border-radius: 12px; font-size: 1rem; background: #fff; color: inherit; }
+  input[type=color] { height: 46px; padding: 4px; }
+  button { padding: 11px 14px; border: 0; border-radius: 12px; background: #1d1d1d; color: #fff; font-size: .95rem; font-weight: 600; cursor: pointer; }
+  button.grey { background: #eceef1; color: #222; }
+  button.danger { background: #b00020; }
   button.full { width: 100%; margin-top: 14px; }
-  .msg { margin-top: 10px; font-size: .95rem; min-height: 1.2em; }
+  button:disabled { opacity: .5; }
+  .msg { margin-top: 10px; font-size: .92rem; min-height: 1.1em; white-space: pre-wrap; }
+  .msg:empty { display: none; }
   .err { color: #b00020; } .ok { color: #1b7f3a; }
-  .meta { color: #666; font-size: .9rem; line-height: 1.5; }
+  .meta { color: #777; font-size: .88rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 1px 8px rgba(0,0,0,.05); margin-bottom: 14px; }
+  .card h3 { font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  details summary { cursor: pointer; font-weight: 600; padding: 12px 0 2px; color: #444; }
 
-  /* barre du haut + onglets */
-  header { background: #1d1d1d; color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 0; }
-  .barre { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .barre b { font-size: 1.05rem; }
-  .barre .moi { font-size: .8rem; opacity: .7; margin-right: 8px; }
-  .barre button { background: #333; padding: 8px 12px; font-size: .85rem; }
-  nav { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; }
-  nav button { background: transparent; color: #bbb; border-radius: 12px 12px 0 0; padding: 12px 18px; font-size: 1rem; white-space: nowrap; }
-  nav button.actif { background: #eef0f3; color: #1d1d1d; }
+  /* connexion */
+  #vueLogin { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login { background: #fff; border-radius: 22px; padding: 28px 22px; width: 100%; max-width: 380px; box-shadow: 0 6px 30px rgba(0,0,0,.08); }
+  .login h1 { font-size: 1.4rem; }
 
-  /* contenu */
+  /* barre du haut */
+  header { background: #1d1d1d; color: #fff; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; display: flex; align-items: center; gap: 12px; }
+  header b { flex: 1; font-size: 1.05rem; }
+  header .moi { font-size: .8rem; opacity: .6; }
+  header button { background: #333; padding: 8px 12px; font-size: .85rem; }
+
+  /* deux colonnes : restaurants | restaurant choisi */
   #vueApp { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .panneau { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .outils { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; background: #fff; border-bottom: 1px solid #e3e3e3; }
-  .outils select, .outils input { width: auto; flex: 1; min-width: 180px; padding: 10px; }
-  .outils .meta { flex-basis: 100%; margin: 0; }
-  iframe { flex: 1; width: 100%; border: 0; background: #eef0f3; min-height: 0; }
-  .vide { margin: 30px auto; max-width: 520px; text-align: center; }
+  .corps { flex: 1; display: flex; min-height: 0; }
+  aside { width: 300px; flex: none; background: #fff; border-right: 1px solid #e6e6e6; display: flex; flex-direction: column; min-height: 0; }
+  aside .haut { padding: 14px; border-bottom: 1px solid #eee; }
+  aside .haut button { width: 100%; }
+  #liste { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #f2f2f2; cursor: pointer; }
+  .item.choisi { background: #f2f3f5; box-shadow: inset 4px 0 0 #1d1d1d; }
+  .pastille { width: 42px; height: 42px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; color: #fff; overflow: hidden; }
+  .pastille img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .item .txt { flex: 1; min-width: 0; }
+  .item .nom { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .info { font-size: .8rem; color: #888; margin-top: 2px; }
+  aside .bas { padding: 10px 14px; border-top: 1px solid #eee; }
+  aside .bas button { width: 100%; background: none; color: #555; font-weight: 500; }
 
-  /* onglet client : liste à gauche, carte à droite (en colonne sur petit écran) */
-  .client-corps { flex: 1; display: flex; min-height: 0; }
-  .liste { width: 340px; max-width: 45%; overflow-y: auto; background: #fff; border-right: 1px solid #e3e3e3; -webkit-overflow-scrolling: touch; }
-  .ligne { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
-  .ligne:hover, .ligne.choisi { background: #f3f4f7; }
-  .ligne b { display: block; }
-  .ligne span { font-size: .85rem; color: #666; overflow-wrap: anywhere; }
-  .client-corps iframe { flex: 1; }
-  @media (max-width: 700px) {
-    .client-corps { flex-direction: column; }
-    .liste { width: 100%; max-width: none; max-height: 35vh; border-right: 0; border-bottom: 1px solid #e3e3e3; }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .vide { flex: 1; display: flex; align-items: center; justify-content: center; color: #999; text-align: center; padding: 30px; }
+  .defile { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px; }
+  .defile > div { max-width: 760px; margin: 0 auto; }
+
+  /* en-tête du restaurant choisi + onglets */
+  .entete { background: #fff; border-bottom: 1px solid #e6e6e6; padding: 12px 18px 0; }
+  .entete .ligne1 { display: flex; align-items: center; gap: 12px; }
+  .entete h2 { font-size: 1.25rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .retour { display: none; background: none; color: #1d1d1d; padding: 6px 8px 6px 0; font-size: 1.5rem; line-height: 1; }
+  .tag { font-size: .75rem; font-weight: 700; padding: 4px 9px; border-radius: 99px; white-space: nowrap; }
+  .tag.on { background: #e7f6ec; color: #1b7f3a; } .tag.off { background: #f1f1f1; color: #888; }
+  .tag.ouvert { background: #e7f6ec; color: #1b7f3a; } .tag.ferme { background: #fff1e0; color: #a35200; }
+  .onglets { display: flex; gap: 4px; margin-top: 12px; overflow-x: auto; }
+  .onglets button { background: none; color: #888; border-radius: 0; padding: 10px 14px; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .onglets button.actif { color: #1d1d1d; border-bottom-color: #1d1d1d; }
+  .panneau { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  iframe { flex: 1; width: 100%; border: 0; background: #f2f3f5; min-height: 0; }
+
+  /* fiche */
+  .acces-bloc { border-radius: 14px; padding: 14px; }
+  .acces-bloc.ouvert { background: #e7f6ec; } .acces-bloc.ferme { background: #fff4e5; } .acces-bloc.neutre { background: #f2f3f5; }
+  .patron { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #eceef1; display: flex; align-items: center; justify-content: center; flex: none; }
+  .patron b { display: block; overflow-wrap: anywhere; }
+  .lien { margin-top: 8px; font-size: .85rem; color: #555; overflow-wrap: anywhere; background: #f6f7f9; padding: 9px 11px; border-radius: 10px; }
+  .eq { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #f2f2f2; font-size: .92rem; overflow-wrap: anywhere; }
+  .verrou { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; }
+  .verrou > div { max-width: 360px; }
+  .verrou .ico { font-size: 2.4rem; }
+
+  /* cartes clients */
+  .cl-outils { padding: 10px 14px; background: #fff; border-bottom: 1px solid #eee; display: flex; gap: 8px; }
+  .cl-corps { flex: 1; display: flex; min-height: 0; }
+  .cl-liste { width: 300px; max-width: 45%; overflow-y: auto; background: #fff; border-right: 1px solid #eee; }
+  .cl { padding: 12px 14px; border-bottom: 1px solid #f2f2f2; cursor: pointer; }
+  .cl.choisi { background: #f2f3f5; }
+  .cl b { display: block; } .cl span { font-size: .82rem; color: #888; overflow-wrap: anywhere; }
+
+  /* petit écran : la liste des restaurants, puis le restaurant choisi (avec retour) */
+  @media (max-width: 760px) {
+    aside { width: 100%; border-right: 0; }
+    .corps.avec-choix aside { display: none; }
+    .corps:not(.avec-choix) main { display: none; }
+    .retour { display: inline-block; }
+    .cl-corps { flex-direction: column; } .cl-liste { width: 100%; max-width: none; max-height: 35vh; border-right: 0; border-bottom: 1px solid #eee; }
+    .grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
-  <!-- connexion -->
-  <section id="vueLogin" class="hidden" style="padding:16px">
-    <div class="card" style="max-width:420px;margin:40px auto">
-      <h1>Mon appli fidélité</h1>
-      <p class="meta" style="margin:6px 0 0">Administration</p>
+  <section id="vueLogin" class="hidden">
+    <div class="login">
+      <h1>Fidélité · Admin</h1>
       <label for="loginEmail">Email</label>
       <input id="loginEmail" type="email" autocomplete="username">
       <label for="loginMdp">Mot de passe</label>
       <input id="loginMdp" type="password" autocomplete="current-password">
       <button class="full" id="btnLogin">Se connecter</button>
       <div class="msg" id="msgLogin"></div>
-      <p class="meta" style="margin-top:16px">Installer : Safari → Partager → « Sur l'écran d'accueil »</p>
+      <p class="meta" style="margin-top:14px">Installer : Safari → Partager → « Sur l'écran d'accueil »</p>
     </div>
   </section>
 
   <section id="vueApp" class="hidden">
-    <header>
-      <div class="barre">
-        <b>Mon appli fidélité</b>
-        <div><span class="moi" id="moiEmail"></span><button id="btnLogout">Déconnexion</button></div>
-      </div>
-      <nav>
-        <button data-onglet="admin" class="actif">Administrateur</button>
-        <button data-onglet="patron">Patron</button>
-        <button data-onglet="client">Client</button>
-        <button data-onglet="presentation">Présentation</button>
-      </nav>
-    </header>
+    <header><b>Fidélité · Admin</b><span class="moi" id="moiEmail"></span><button id="btnLogout">Déconnexion</button></header>
+    <div class="corps" id="corps">
+      <!-- colonne des restaurants -->
+      <aside>
+        <div class="haut"><button id="btnNouveau">＋ Nouveau restaurant</button></div>
+        <div id="liste"></div>
+        <div class="bas"><button id="btnGenerale">✨ Présentation générale</button></div>
+      </aside>
 
-    <div class="panneau" id="ongletAdmin">
-      <iframe id="cadreAdmin" title="Administration"></iframe>
-    </div>
+      <main>
+        <div class="vide" id="vueVide">Choisissez un restaurant</div>
 
-    <div class="panneau hidden" id="ongletPatron">
-      <div class="outils">
-        <select id="patronResto" aria-label="Restaurant"></select>
-        <button class="grey" id="patronRecharger">↻ Recharger</button>
-      </div>
-      <div class="vide card hidden" id="patronBloque"></div>
-      <iframe id="cadrePatron" title="Espace patron" allow="camera"></iframe>
-    </div>
+        <!-- création -->
+        <div class="panneau hidden" id="vueCreation">
+          <div class="entete" style="padding-bottom:12px"><div class="ligne1"><button class="retour" data-retour>‹</button><h2>Nouveau restaurant</h2></div></div>
+          <div class="defile"><div>
+            <div class="card">
+              <label for="nType">Type de commerce</label>
+              <select id="nType"></select>
+              <div class="grid">
+                <div><label for="nNom">Nom</label><input id="nNom" maxlength="80" placeholder="Boulangerie Dumont"></div>
+                <div><label for="nSlug">Lien</label><input id="nSlug" maxlength="40" placeholder="boulangerie-dumont"></div>
+              </div>
+              <div class="grid">
+                <div><label for="nRecompense">Récompense</label><input id="nRecompense" maxlength="120"></div>
+                <div><label for="nTampons">Tampons</label><input id="nTampons" type="number" min="3" max="30"></div>
+              </div>
+              <div class="grid">
+                <div><label for="nC1">Couleur principale</label><input id="nC1" type="color" value="#c0392b"></div>
+                <div><label for="nC2">Couleur de fond</label><input id="nC2" type="color" value="#f5f0e6"></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Compte du patron <span class="meta" style="font-weight:400">· option, faisable plus tard</span></h3>
+              <div class="grid">
+                <div><label for="nEmail">Email</label><input id="nEmail" type="email" autocomplete="off"></div>
+                <div><label for="nMdp">Mot de passe <span class="meta" style="font-weight:400">(10 min.)</span></label><input id="nMdp" type="password" autocomplete="new-password"></div>
+              </div>
+            </div>
+            <button class="full" id="btnCreer">Créer le restaurant</button>
+            <div class="msg" id="msgCreer"></div>
+          </div></div>
+        </div>
 
-    <div class="panneau hidden" id="ongletClient">
-      <div class="outils">
-        <select id="clientResto" aria-label="Restaurant"></select>
-        <input id="clientCherche" type="search" placeholder="Rechercher un client (prénom, email)">
-        <button class="grey" id="btnInscription">Page d'inscription</button>
-      </div>
-      <div class="client-corps">
-        <div class="liste" id="listeClients"></div>
-        <div class="vide card hidden" id="clientBloque" style="flex:1"></div>
-        <iframe id="cadreClient" title="Carte du client"></iframe>
-      </div>
-    </div>
+        <!-- présentation générale -->
+        <div class="panneau hidden" id="vueGenerale">
+          <div class="entete" style="padding-bottom:12px"><div class="ligne1"><button class="retour" data-retour>‹</button><h2>Présentation générale</h2></div></div>
+          <iframe id="cadreGenerale" title="Présentation générale"></iframe>
+        </div>
 
-    <div class="panneau hidden" id="ongletPresentation">
-      <div class="outils"><select id="presResto" aria-label="Présentation"></select></div>
-      <iframe id="cadrePresentation" title="Présentation"></iframe>
+        <!-- restaurant choisi -->
+        <div class="panneau hidden" id="vueResto">
+          <div class="entete">
+            <div class="ligne1">
+              <button class="retour" data-retour>‹</button>
+              <div class="pastille" id="rPastille"></div>
+              <h2 id="rNom"></h2>
+              <span class="tag" id="rAcces"></span>
+              <span class="tag" id="rActif"></span>
+            </div>
+            <div class="onglets" id="onglets">
+              <button data-o="Fiche" class="actif">Fiche</button>
+              <button data-o="Gestion">Gestion</button>
+              <button data-o="Cartes">Cartes clients</button>
+              <button data-o="Presentation">Présentation</button>
+            </div>
+          </div>
+
+          <div class="panneau" id="oFiche"><div class="defile"><div id="fiche"></div></div></div>
+          <div class="panneau hidden" id="oGestion"><div class="verrou hidden" id="vGestion"></div><iframe id="cadreGestion" title="Gestion" allow="camera"></iframe></div>
+          <div class="panneau hidden" id="oCartes">
+            <div class="verrou hidden" id="vCartes"></div>
+            <div class="panneau" id="cartesContenu">
+              <div class="cl-outils"><input id="cherche" type="search" placeholder="Rechercher un client"><button class="grey" id="btnInscription">Inscription</button></div>
+              <div class="cl-corps"><div class="cl-liste" id="clListe"></div><iframe id="cadreCarte" title="Carte du client"></iframe></div>
+            </div>
+          </div>
+          <div class="panneau hidden" id="oPresentation"><div class="verrou hidden" id="vPresentation"></div><iframe id="cadrePresentation" title="Présentation"></iframe></div>
+        </div>
+      </main>
     </div>
   </section>
 
+<script src="js/commerces.js"></script>
 <script>
 (() => {
   'use strict';
   const SUPABASE_URL = 'https://xyxxgzwxezztoigfiuui.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_LONQUwOQ3oaPj2o2B1iIYg_uSvPibW7';
-  // Une seule connexion partagée avec les pages ouvertes dans l'appli (admin.html?app=1, patron.html?app=1)
+  // Une seule connexion, partagée avec l'espace patron ouvert dans l'onglet Gestion (patron.html?app=1)
   const CLE_SESSION = 'fidelite_app_session';
+  const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
   const $ = (id) => document.getElementById(id);
-  let session = null;
-  let restos = [];
-  let clients = [];
+  let session = null, restos = [], choisi = null, onglet = 'Fiche', clients = [];
 
-  // ---------- session ----------
+  // ---------- connexion et appels à la base ----------
   const charger = () => { try { return JSON.parse(localStorage.getItem(CLE_SESSION) || 'null'); } catch { return null; } };
   const sauver = (s) => { session = s; try { s ? localStorage.setItem(CLE_SESSION, JSON.stringify(s)) : localStorage.removeItem(CLE_SESSION); } catch {} };
   async function auth(chemin, corps) {
@@ -149,24 +238,42 @@
   async function jeton() {
     if (!session) throw new Error('Non connecté');
     if (session.expires_at - 60 < Date.now() / 1000) {
-      const autre = charger(); // une page de l'appli a peut-être déjà renouvelé la connexion
+      const autre = charger(); // l'onglet Gestion a peut-être déjà renouvelé la connexion
       if (autre && autre.expires_at - 60 >= Date.now() / 1000) { session = autre; return session.access_token; }
       try { const e = session.email; sauver(Object.assign(await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token }), { email: e })); }
       catch { deconnecter(); throw new Error('Session expirée'); }
     }
     return session.access_token;
   }
-  async function api(chemin, options = {}) {
-    const r = await fetch(SUPABASE_URL + chemin, { ...options, headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jeton() }, credentials: 'omit', cache: 'no-store' });
-    const d = await r.json().catch(() => null);
+  async function appel(chemin, options = {}) {
+    const r = await fetch(SUPABASE_URL + chemin, { ...options, headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + await jeton(), ...(options.headers || {}) }, credentials: 'omit', cache: 'no-store' });
+    const d = r.status === 204 ? null : await r.json().catch(() => null);
     if (r.status === 401) { deconnecter(); throw new Error('Session expirée'); }
     if (!r.ok) throw new Error((d && (d.message || d.msg)) || 'Erreur');
     return d;
   }
-  const rpc = (f, corps) => api('/rest/v1/rpc/' + f, { method: 'POST', body: JSON.stringify(corps || {}) });
-  const msg = (el, t, ok) => { el.textContent = t; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const rpc = (f, corps) => appel('/rest/v1/rpc/' + f, { method: 'POST', body: JSON.stringify(corps || {}) });
+  const comptes = (corps) => appel('/functions/v1/admin-comptes', { method: 'POST', body: JSON.stringify(corps) });
+  const msg = (e, t, ok) => { e.textContent = t; e.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const el = (tag, props, enfants) => {
+    const e = document.createElement(tag);
+    Object.entries(props || {}).forEach(([k, v]) => { if (k === 'style') e.style.cssText = v; else if (k === 'text') e.textContent = v; else e[k] = v; });
+    (enfants || []).forEach(c => c && e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+    return e;
+  };
+  // bouton à double confirmation (actions importantes)
+  function confirmer(b, texte, action) {
+    const initial = b.textContent;
+    b.addEventListener('click', async () => {
+      if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = texte; setTimeout(() => { b.dataset.c = ''; b.textContent = initial; }, 5000); return; }
+      b.dataset.c = ''; b.textContent = initial; b.disabled = true;
+      try { await action(); } finally { b.disabled = false; }
+    });
+  }
+  const dateFin = (d) => String(d).startsWith('infinity') ? 'sans limite de durée' : "jusqu'au " + new Date(d).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const couleur = (c) => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#1d1d1d';
+  const imageSure = (u) => u && u.startsWith(SUPABASE_URL + '/storage/v1/object/public/');
 
-  // ---------- connexion ----------
   $('btnLogin').addEventListener('click', async () => {
     const b = $('btnLogin'); b.disabled = true;
     try { sauver(await auth('token?grant_type=password', { email: $('loginEmail').value.trim(), password: $('loginMdp').value })); $('loginMdp').value = ''; await demarrer(); }
@@ -175,130 +282,253 @@
   });
   $('loginMdp').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
   function deconnecter() {
-    sauver(null);
-    ['cadreAdmin', 'cadrePatron', 'cadreClient', 'cadrePresentation'].forEach(id => { $(id).removeAttribute('src'); delete $(id).dataset.charge; });
+    sauver(null); choisi = null;
+    document.querySelectorAll('iframe').forEach(f => { f.removeAttribute('src'); delete f.dataset.url; });
     $('vueApp').classList.add('hidden'); $('vueLogin').classList.remove('hidden');
   }
   $('btnLogout').addEventListener('click', deconnecter);
 
-  // ---------- onglets ----------
-  const ONGLETS = { admin: 'ongletAdmin', patron: 'ongletPatron', client: 'ongletClient', presentation: 'ongletPresentation' };
-  function ouvrir(nom) {
-    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('actif', b.dataset.onglet === nom));
-    Object.entries(ONGLETS).forEach(([k, id]) => $(id).classList.toggle('hidden', k !== nom));
-    if (nom === 'admin' && !$('cadreAdmin').dataset.charge) { $('cadreAdmin').src = 'admin.html?app=1'; $('cadreAdmin').dataset.charge = '1'; }
-    if (nom === 'patron' && (!$('cadrePatron').dataset.charge || !$('patronBloque').classList.contains('hidden'))) ouvrirPatron();
-    if (nom === 'client' && (!$('listeClients').dataset.charge || !$('clientBloque').classList.contains('hidden'))) chargerClients();
-    if (nom === 'presentation' && !$('cadrePresentation').dataset.charge) ouvrirPresentation();
-    try { sessionStorage.setItem('fidelite_app_onglet', nom); } catch {}
-  }
-  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', async () => {
-    // en revenant sur Patron ou Client, la liste des restaurants est relue (un restaurant a pu être créé)
-    if (b.dataset.onglet === 'patron' || b.dataset.onglet === 'client') await chargerRestos().catch(() => {});
-    ouvrir(b.dataset.onglet);
-  }));
-
-  // ---------- restaurants ----------
-  function remplirSelect(sel) {
-    const avant = sel.value;
-    sel.replaceChildren(...restos.map(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = (r.acces ? '' : '🔒 ') + r.nom + (r.actif ? '' : ' (désactivé)') + ' — ' + r.nb_clients + ' client' + (r.nb_clients > 1 ? 's' : ''); return o; }));
-    if (restos.some(r => r.id === avant)) sel.value = avant;
+  // ---------- colonne des restaurants ----------
+  function pastille(zone, r) {
+    zone.replaceChildren(); zone.style.background = couleur(r.couleur_principale);
+    if (imageSure(r.logo_url)) zone.appendChild(el('img', { src: r.logo_url, alt: '' }));
+    else zone.textContent = commerce(r.type_commerce).emoji;
   }
   async function chargerRestos() {
     restos = (await rpc('admin_restaurants')) || [];
-    remplirSelect($('patronResto')); remplirSelect($('clientResto'));
-    // présentation : générale ou personnalisée par restaurant (style et produits du commerce)
-    const avant = $('presResto').value;
-    const opts = [['', 'Présentation générale']].concat(restos.filter(r => r.actif).map(r => [r.slug, r.nom]));
-    $('presResto').replaceChildren(...opts.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
-    if ($('presResto').dataset.choisi && opts.some(([v]) => v === avant)) $('presResto').value = avant;
-    else if (opts.length > 1) $('presResto').value = opts[1][0]; // par défaut : le premier restaurant actif
+    const liste = $('liste'); liste.replaceChildren();
+    if (!restos.length) liste.appendChild(el('p', { className: 'meta', style: 'padding:16px', text: 'Aucun restaurant pour l\'instant.' }));
+    restos.forEach(r => {
+      const p = el('div', { className: 'pastille' }); pastille(p, r);
+      const info = [r.nb_clients + ' client' + (r.nb_clients > 1 ? 's' : ''), r.actif ? null : 'désactivé', r.acces ? null : '🔒'].filter(Boolean).join(' · ');
+      const it = el('div', { className: 'item' + (choisi && choisi.id === r.id ? ' choisi' : '') }, [p, el('div', { className: 'txt' }, [el('div', { className: 'nom', text: r.nom }), el('div', { className: 'info', text: info })])]);
+      it.dataset.id = r.id;
+      it.addEventListener('click', () => choisir(r.id));
+      liste.appendChild(it);
+    });
+    if (choisi) { const r = restos.find(x => x.id === choisi.id); if (r) choisi = r; }
   }
-  const restoDe = (id) => restos.find(r => r.id === id);
 
-  // ---------- onglet Patron ----------
-  // Sans l'accord du patron, on n'affiche rien de ses données
-  function bloque(zone, r) {
-    zone.replaceChildren();
-    const t = document.createElement('h2'); t.textContent = '🔒 ' + r.nom + ' : pas d\'accès';
-    const p = document.createElement('p'); p.className = 'meta';
-    p.textContent = "Demandez un code au patron, puis entrez-le dans l'onglet Administrateur.";
-    zone.append(t, p);
+  function afficher(vue) {
+    ['vueVide', 'vueCreation', 'vueGenerale', 'vueResto'].forEach(v => $(v).classList.toggle('hidden', v !== vue));
+    $('corps').classList.toggle('avec-choix', vue !== 'vueVide');
   }
-  function ouvrirPatron() {
-    const id = $('patronResto').value;
-    if (!id) return;
-    const r = restoDe(id);
-    $('patronBloque').classList.toggle('hidden', !!r.acces); $('cadrePatron').classList.toggle('hidden', !r.acces);
-    if (!r.acces) { bloque($('patronBloque'), r); $('cadrePatron').removeAttribute('src'); $('cadrePatron').dataset.charge = ''; return; }
-    $('cadrePatron').src = 'patron.html?app=1&resto=' + encodeURIComponent(id);
-    $('cadrePatron').dataset.charge = '1';
-  }
-  $('patronResto').addEventListener('change', ouvrirPatron);
-  $('patronRecharger').addEventListener('click', ouvrirPatron);
+  document.querySelectorAll('[data-retour]').forEach(b => b.addEventListener('click', () => {
+    choisi = null; document.querySelectorAll('.item').forEach(i => i.classList.remove('choisi')); afficher('vueVide');
+  }));
 
-  // ---------- onglet Client ----------
+  // ---------- un restaurant choisi : tout suit (fiche, gestion, cartes, présentation) ----------
+  function choisir(id, ongletVoulu) {
+    const r = restos.find(x => x.id === id); if (!r) return;
+    const change = !choisi || choisi.id !== id;
+    choisi = r;
+    try { localStorage.setItem('fidelite_app_resto', id); } catch {}
+    document.querySelectorAll('.item').forEach(i => i.classList.toggle('choisi', i.dataset.id === id));
+    pastille($('rPastille'), r);
+    $('rNom').textContent = r.nom;
+    $('rActif').className = 'tag ' + (r.actif ? 'on' : 'off'); $('rActif').textContent = r.actif ? 'Actif' : 'Désactivé';
+    $('rAcces').className = 'tag ' + (r.acces ? 'ouvert' : 'ferme'); $('rAcces').textContent = r.acces ? '🔓 Accès' : '🔒 Pas d\'accès';
+    if (change) { ['cadreGestion', 'cadreCarte', 'cadrePresentation'].forEach(f => { $(f).removeAttribute('src'); delete $(f).dataset.url; }); $('cherche').value = ''; }
+    afficher('vueResto');
+    ouvrirOnglet(ongletVoulu || onglet);
+  }
+  $('onglets').querySelectorAll('button').forEach(b => b.addEventListener('click', () => ouvrirOnglet(b.dataset.o)));
+  const charge = (id, url) => { if ($(id).dataset.url !== url) { $(id).src = url; $(id).dataset.url = url; } };
+  function verrou(zone, ico, titre, texte) {
+    zone.replaceChildren(el('div', {}, [el('div', { className: 'ico', text: ico }), el('h3', { text: titre, style: 'justify-content:center;margin-top:8px' }), el('p', { className: 'meta', text: texte })]));
+  }
+  function ouvrirOnglet(o) {
+    onglet = o;
+    $('onglets').querySelectorAll('button').forEach(b => b.classList.toggle('actif', b.dataset.o === o));
+    ['Fiche', 'Gestion', 'Cartes', 'Presentation'].forEach(k => $('o' + k).classList.toggle('hidden', k !== o));
+    const r = choisi;
+    const sansAcces = 'Le patron doit vous donner un code (onglet Fiche).';
+    if (o === 'Fiche') construireFiche();
+    if (o === 'Gestion') {
+      $('vGestion').classList.toggle('hidden', r.acces); $('cadreGestion').classList.toggle('hidden', !r.acces);
+      if (r.acces) charge('cadreGestion', 'patron.html?app=1&resto=' + r.id); else verrou($('vGestion'), '🔒', 'Pas d\'accès', sansAcces);
+    }
+    if (o === 'Cartes') {
+      $('vCartes').classList.toggle('hidden', r.acces); $('cartesContenu').classList.toggle('hidden', !r.acces);
+      if (r.acces) chargerClients(); else verrou($('vCartes'), '🔒', 'Pas d\'accès', sansAcces);
+    }
+    if (o === 'Presentation') {
+      $('vPresentation').classList.toggle('hidden', r.actif); $('cadrePresentation').classList.toggle('hidden', !r.actif);
+      if (r.actif) charge('cadrePresentation', 'presentation.html?r=' + encodeURIComponent(r.slug));
+      else verrou($('vPresentation'), '💤', 'Restaurant désactivé', 'Réactivez-le (onglet Fiche) pour voir sa présentation.');
+    }
+  }
+
+  // ---------- fiche du restaurant ----------
+  function construireFiche() {
+    const r = choisi, f = $('fiche'); f.replaceChildren();
+    const lienClient = BASE + 'carte.html?r=' + encodeURIComponent(r.slug);
+    const lienPro = BASE + 'pro.html?r=' + encodeURIComponent(r.slug);
+
+    // 1) Accès à ses données (accord du patron)
+    const cA = el('div', { className: 'card' }); const mA = el('div', { className: 'msg' });
+    if (!r.a_patron) {
+      cA.appendChild(el('div', { className: 'acces-bloc neutre' }, [el('b', { text: r.patron_email ? '🔓 Votre propre restaurant' : '🛠 En installation' }),
+        el('div', { className: 'meta', style: 'margin-top:4px', text: r.patron_email ? 'Accès complet.' : 'Accès complet pour tout préparer. Dès que le patron est ajouté, il faudra son accord.' })]));
+    } else if (r.acces) {
+      const bR = el('button', { className: 'grey', text: 'Rendre l\'accès' });
+      bR.addEventListener('click', async () => { bR.disabled = true; try { await rpc('admin_rendre_acces', { p_resto: r.id }); await rafraichir(); } catch (e) { msg(mA, e.message); bR.disabled = false; } });
+      cA.appendChild(el('div', { className: 'acces-bloc ouvert' }, [el('b', { text: '🔓 Accès donné par le patron' }), el('div', { className: 'meta', style: 'margin-top:4px', text: dateFin(r.acces_jusqua) }), el('div', { className: 'boutons' }, [bR])]));
+    } else {
+      const iC = el('input', { type: 'text', placeholder: 'Code du patron (ex. ABCD-EFGH)', autocomplete: 'off', style: 'text-transform:uppercase;margin-top:10px' });
+      const bC = el('button', { text: 'Valider le code' });
+      bC.addEventListener('click', async () => {
+        bC.disabled = true;
+        try {
+          const fin = await rpc('admin_utiliser_code', { p_resto: r.id, p_code: iC.value });
+          if (!fin) { msg(mA, 'Code incorrect (5 essais maximum par code).'); return; }
+          await rafraichir();
+        } catch (e) { msg(mA, e.message); } finally { bC.disabled = false; }
+      });
+      cA.appendChild(el('div', { className: 'acces-bloc ferme' }, [el('b', { text: '🔒 Pas d\'accès à ses données' }),
+        el('div', { className: 'meta', style: 'margin-top:4px', text: 'Le patron crée un code : Gestion → Resto → Accès du support.' }), iC, el('div', { className: 'boutons' }, [bC])]));
+    }
+    cA.appendChild(mA); f.appendChild(cA);
+
+    // 2) Patron : s'il existe, on l'affiche (on ne redemande jamais son email) ; sinon on propose de l'ajouter
+    const cP = el('div', { className: 'card' }, [el('h3', { text: '🧑‍🍳 Patron' })]); const mP = el('div', { className: 'msg' });
+    if (r.patron_email) {
+      cP.appendChild(el('div', { className: 'patron' }, [el('div', { className: 'avatar', text: '👤' }), el('div', {}, [el('b', { text: r.patron_email }), el('span', { className: 'meta', text: 'Identifiant de son appli patron' })])]));
+      const texte = 'Bonjour, voici votre appli « ' + r.nom + ' » :\n' + lienPro + '\n\nIdentifiant : ' + r.patron_email + '\nPour l\'installer : ouvrez le lien dans Safari, puis Partager → « Sur l\'écran d\'accueil ».';
+      const bE = el('button', { text: '📤 Envoyer son appli' });
+      bE.addEventListener('click', async () => {
+        if (navigator.share) { try { await navigator.share({ title: 'Votre appli ' + r.nom, text: texte }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+        try { await navigator.clipboard.writeText(texte); msg(mP, 'Message copié : collez-le dans WhatsApp, un SMS ou un mail.', true); } catch { msg(mP, texte, true); }
+      });
+      const bO = el('button', { className: 'grey', text: 'Ouvrir son appli' }); bO.addEventListener('click', () => window.open(lienPro, '_blank', 'noopener'));
+      const bM = el('button', { className: 'grey', text: '✉️ Mail automatique' });
+      bM.addEventListener('click', async () => { bM.disabled = true; try { const d = await comptes({ action: 'envoyer_appli', restaurant_id: r.id }); msg(mP, d.message, true); } catch (e) { msg(mP, e.message); } finally { bM.disabled = false; } });
+      cP.appendChild(el('div', { className: 'boutons' }, [bE, bO, bM]));
+      // mot de passe et remplacement : seulement avec son accord
+      if (r.acces) {
+        const nP = el('input', { type: 'password', placeholder: 'Nouveau mot de passe (10 caractères min.)', autocomplete: 'new-password', style: 'margin-top:8px' });
+        const bNP = el('button', { className: 'grey', text: 'Changer son mot de passe', style: 'margin-top:8px' });
+        bNP.addEventListener('click', async () => { bNP.disabled = true; try { const d = await comptes({ action: 'mot_de_passe', restaurant_id: r.id, cible: 'patron', mot_de_passe: nP.value }); nP.value = ''; msg(mP, d.message, true); } catch (e) { msg(mP, e.message); } finally { bNP.disabled = false; } });
+        const eR = el('input', { type: 'email', placeholder: 'Email du nouveau patron', autocomplete: 'off', style: 'margin-top:14px' });
+        const mR = el('input', { type: 'password', placeholder: 'Mot de passe (si nouveau compte)', autocomplete: 'new-password', style: 'margin-top:8px' });
+        const bRP = el('button', { className: 'grey', text: 'Remplacer le patron', style: 'margin-top:8px' });
+        confirmer(bRP, 'Confirmer le remplacement ?', async () => { try { const d = await comptes({ action: 'creer_patron', restaurant_id: r.id, email: eR.value.trim(), mot_de_passe: mR.value }); await rafraichir(); msg($('fiche').querySelector('.msg-patron') || mP, d.message, true); } catch (e) { msg(mP, e.message); } });
+        cP.appendChild(el('details', {}, [el('summary', { text: 'Mot de passe · remplacer le patron' }), nP, bNP, eR, mR, bRP]));
+      }
+    } else {
+      const eP = el('input', { type: 'email', placeholder: 'Email du patron', autocomplete: 'off', style: 'margin-top:10px' });
+      const mPw = el('input', { type: 'password', placeholder: 'Mot de passe (10 caractères min.)', autocomplete: 'new-password', style: 'margin-top:8px' });
+      const bP = el('button', { text: 'Ajouter le patron', style: 'margin-top:10px' });
+      bP.addEventListener('click', async () => { bP.disabled = true; try { await comptes({ action: 'creer_patron', restaurant_id: r.id, email: eP.value.trim(), mot_de_passe: mPw.value }); await rafraichir(); } catch (e) { msg(mP, e.message); } finally { bP.disabled = false; } });
+      cP.append(el('div', { className: 'meta', style: 'margin-top:6px', text: 'Pas encore de patron.' }), eP, mPw, bP);
+    }
+    mP.classList.add('msg-patron');
+    cP.appendChild(mP); f.appendChild(cP);
+
+    // 3) Le restaurant : lien d'inscription, affiche, activation
+    const cR = el('div', { className: 'card' }, [el('h3', { text: '🏪 Restaurant' })]); const mR2 = el('div', { className: 'msg' });
+    cR.appendChild(el('div', { className: 'meta', style: 'margin-top:6px', text: commerce(r.type_commerce).nom + ' · ' + r.nb_clients + ' client' + (r.nb_clients > 1 ? 's' : '') + ' · ' + r.nb_visites_30j + ' tampon' + (r.nb_visites_30j > 1 ? 's' : '') + ' en 30 j' }));
+    cR.appendChild(el('div', { className: 'lien', text: lienClient }));
+    const bL = el('button', { className: 'grey', text: 'Copier le lien' });
+    bL.addEventListener('click', async () => { try { await navigator.clipboard.writeText(lienClient); msg(mR2, 'Lien copié', true); } catch { msg(mR2, lienClient, true); } });
+    const bAf = el('button', { className: 'grey', text: 'Affiche QR' }); bAf.addEventListener('click', () => window.open(BASE + 'affiche.html?r=' + encodeURIComponent(r.slug), '_blank', 'noopener'));
+    const bAc = el('button', { className: 'grey', text: r.actif ? 'Désactiver' : 'Réactiver' });
+    confirmer(bAc, r.actif ? 'Confirmer : désactiver ?' : 'Confirmer : réactiver ?', async () => { try { await rpc('admin_activer_restaurant', { p_id: r.id, p_actif: !r.actif }); await rafraichir(); } catch (e) { msg(mR2, e.message); } });
+    cR.append(el('div', { className: 'boutons' }, [bL, bAf, bAc]), mR2);
+    f.appendChild(cR);
+
+    // 4) Équipe et remise à zéro : seulement avec l'accord du patron
+    if (r.acces) {
+      const cE = el('div', { className: 'card' }, [el('h3', { text: '👥 Équipe' })]);
+      const listeE = el('div'); const mE = el('div', { className: 'msg' });
+      const eS = el('input', { type: 'email', placeholder: 'Email du serveur', autocomplete: 'off', style: 'margin-top:10px' });
+      const mS = el('input', { type: 'password', placeholder: 'Mot de passe (10 caractères min.)', autocomplete: 'new-password', style: 'margin-top:8px' });
+      const bS = el('button', { text: 'Ajouter', style: 'margin-top:8px' });
+      const chargerEquipe = async () => {
+        listeE.replaceChildren();
+        try {
+          const d = await comptes({ action: 'equipe', restaurant_id: r.id });
+          if (!d.equipe.length) listeE.appendChild(el('p', { className: 'meta', style: 'margin:8px 0 0', text: 'Aucun serveur.' }));
+          d.equipe.forEach(s => { const x = el('button', { className: 'grey', text: 'Retirer', style: 'padding:6px 10px;font-size:.82rem' }); confirmer(x, 'Sûr ?', async () => { try { await comptes({ action: 'retirer_serveur', restaurant_id: r.id, user_id: s.user_id }); await chargerEquipe(); } catch (e) { msg(mE, e.message); } }); listeE.appendChild(el('div', { className: 'eq' }, [el('span', { text: s.email }), x])); });
+        } catch (e) { msg(mE, e.message); }
+      };
+      bS.addEventListener('click', async () => { bS.disabled = true; try { const d = await comptes({ action: 'creer_serveur', restaurant_id: r.id, email: eS.value.trim(), mot_de_passe: mS.value }); eS.value = ''; mS.value = ''; msg(mE, d.message, true); await chargerEquipe(); } catch (e) { msg(mE, e.message); } finally { bS.disabled = false; } });
+      cE.append(listeE, el('details', {}, [el('summary', { text: 'Ajouter un serveur' }), eS, mS, bS]), mE);
+      f.appendChild(cE); chargerEquipe();
+
+      const cV = el('div', { className: 'card' }); const mV = el('div', { className: 'msg' });
+      const iV = el('input', { type: 'text', placeholder: 'Retapez : ' + r.nom, autocomplete: 'off', style: 'margin-top:8px' });
+      const bV = el('button', { className: 'danger', text: 'Supprimer tous les clients', style: 'margin-top:8px' });
+      confirmer(bV, 'Dernière confirmation : tout effacer ?', async () => { try { const n = await rpc('admin_vider_clients', { p_id: r.id, p_confirmation: iV.value }); iV.value = ''; await rafraichir(); msg(mV, n + ' client(s) supprimé(s)', true); } catch (e) { msg(mV, e.message); } });
+      cV.appendChild(el('details', {}, [el('summary', { text: '⚠️ Remise à zéro' }), el('div', { className: 'meta', text: 'Supprime tous les clients (pas les réglages).' }), iV, bV, mV]));
+      f.appendChild(cV);
+    }
+  }
+  async function rafraichir() { const id = choisi && choisi.id; await chargerRestos(); if (id) choisir(id, onglet); }
+
+  // ---------- cartes clients ----------
   async function chargerClients() {
-    const id = $('clientResto').value;
-    $('listeClients').dataset.charge = '1';
-    $('cadreClient').removeAttribute('src');
-    if (!id) return afficherClients();
-    const r = restoDe(id);
-    ['listeClients', 'cadreClient'].forEach(x => $(x).classList.toggle('hidden', !r.acces));
-    $('clientBloque').classList.toggle('hidden', !!r.acces);
-    if (!r.acces) { clients = []; return bloque($('clientBloque'), r); }
-    try {
-      clients = (await api('/rest/v1/clients?select=prenom,email,tampons,carte_token,derniere_visite&restaurant_id=eq.' + encodeURIComponent(id) + '&order=derniere_visite.desc.nullslast&limit=1000')) || [];
-    } catch (e) { clients = []; }
+    try { clients = (await appel('/rest/v1/clients?select=prenom,email,tampons,carte_token,derniere_visite&restaurant_id=eq.' + choisi.id + '&order=derniere_visite.desc.nullslast&limit=1000')) || []; }
+    catch { clients = []; }
     afficherClients();
   }
   function afficherClients() {
-    const q = $('clientCherche').value.trim().toLowerCase();
-    const r = restoDe($('clientResto').value);
+    const q = $('cherche').value.trim().toLowerCase();
     const liste = clients.filter(c => !q || (c.prenom || '').toLowerCase().includes(q) || (c.email || '').toLowerCase().includes(q));
     const lignes = liste.map(c => {
-      const d = document.createElement('div'); d.className = 'ligne';
-      const b = document.createElement('b'); b.textContent = (c.prenom || '—') + ' · ' + c.tampons + ' tampon' + (c.tampons > 1 ? 's' : '');
-      const s = document.createElement('span'); s.textContent = c.email || '';
-      d.append(b, s);
+      const d = el('div', { className: 'cl' }, [el('b', { text: (c.prenom || '—') + ' · ' + c.tampons + ' tampon' + (c.tampons > 1 ? 's' : '') }), el('span', { text: c.email || '' })]);
       d.addEventListener('click', () => {
-        document.querySelectorAll('#listeClients .ligne').forEach(l => l.classList.remove('choisi'));
-        d.classList.add('choisi');
-        // le jeton de la carte passe après # : il n'est jamais envoyé à un serveur
-        $('cadreClient').src = 'carte.html?r=' + encodeURIComponent(r.slug) + '&apercu=1&n=' + Date.now() + '#t=' + c.carte_token;
+        document.querySelectorAll('.cl').forEach(x => x.classList.remove('choisi')); d.classList.add('choisi');
+        // le jeton est après « # » : jamais envoyé à un serveur ; rien n'est enregistré sur cet appareil
+        $('cadreCarte').src = 'carte.html?r=' + encodeURIComponent(choisi.slug) + '&apercu=1&n=' + Date.now() + '#t=' + c.carte_token;
       });
       return d;
     });
-    if (!lignes.length) { const v = document.createElement('p'); v.className = 'meta'; v.style.padding = '14px'; v.textContent = clients.length ? 'Aucun client ne correspond.' : 'Aucun client dans ce restaurant pour le moment.'; lignes.push(v); }
-    $('listeClients').replaceChildren(...lignes);
+    if (!lignes.length) lignes.push(el('p', { className: 'meta', style: 'padding:16px', text: clients.length ? 'Aucun résultat' : 'Pas encore de client' }));
+    $('clListe').replaceChildren(...lignes);
   }
-  $('clientResto').addEventListener('change', chargerClients);
-  $('clientCherche').addEventListener('input', afficherClients);
+  $('cherche').addEventListener('input', afficherClients);
   $('btnInscription').addEventListener('click', () => {
-    const r = restoDe($('clientResto').value); if (!r) return;
-    document.querySelectorAll('#listeClients .ligne').forEach(l => l.classList.remove('choisi'));
-    $('cadreClient').src = 'carte.html?r=' + encodeURIComponent(r.slug) + '&apercu=1&n=' + Date.now();
+    document.querySelectorAll('.cl').forEach(x => x.classList.remove('choisi'));
+    $('cadreCarte').src = 'carte.html?r=' + encodeURIComponent(choisi.slug) + '&apercu=1&n=' + Date.now();
   });
 
-  function ouvrirPresentation() {
-    const v = $('presResto').value;
-    $('cadrePresentation').src = v ? 'presentation.html?r=' + encodeURIComponent(v) : 'index.html';
-    $('cadrePresentation').dataset.charge = '1';
-  }
-  $('presResto').addEventListener('change', () => { $('presResto').dataset.choisi = '1'; ouvrirPresentation(); });
-  // le restaurant choisi dans Patron ou Client devient celui de la présentation
-  function suivreResto(id) {
-    const r = restoDe(id); if (!r || !r.actif) return;
-    if ($('presResto').value !== r.slug) { $('presResto').value = r.slug; $('presResto').dataset.choisi = '1'; delete $('cadrePresentation').dataset.charge; }
-  }
-  $('patronResto').addEventListener('change', () => suivreResto($('patronResto').value));
-  $('clientResto').addEventListener('change', () => suivreResto($('clientResto').value));
-  // bouton « Présentation » d'une fiche restaurant (onglet Administrateur)
-  window.addEventListener('message', (e) => {
-    if (e.origin !== location.origin || !e.data || e.data.type !== 'presentation') return;
-    if ([...$('presResto').options].some(o => o.value === e.data.slug)) { $('presResto').value = e.data.slug; $('presResto').dataset.choisi = '1'; }
-    delete $('cadrePresentation').dataset.charge;
-    ouvrir('presentation');
+  // ---------- nouveau restaurant (séparé de la liste) ----------
+  Object.entries(COMMERCES).forEach(([k, t]) => $('nType').appendChild(el('option', { value: k, text: t.emoji + ' ' + t.nom })));
+  const preremplir = () => { const t = commerce($('nType').value); $('nRecompense').value = t.recompense; $('nTampons').value = t.tampons; };
+  $('nType').addEventListener('change', preremplir);
+  const versSlug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  $('nNom').addEventListener('input', () => { if (!$('nSlug').dataset.touche) $('nSlug').value = versSlug($('nNom').value); });
+  $('nSlug').addEventListener('input', () => { $('nSlug').dataset.touche = '1'; });
+  $('btnNouveau').addEventListener('click', () => {
+    choisi = null; document.querySelectorAll('.item').forEach(i => i.classList.remove('choisi'));
+    ['nNom', 'nSlug', 'nEmail', 'nMdp'].forEach(i => { $(i).value = ''; }); delete $('nSlug').dataset.touche; $('msgCreer').textContent = '';
+    $('nType').value = 'restaurant'; preremplir();
+    afficher('vueCreation'); $('nNom').focus();
+  });
+  $('btnCreer').addEventListener('click', async () => {
+    const m = $('msgCreer'), b = $('btnCreer');
+    const nom = $('nNom').value.trim(), slug = versSlug($('nSlug').value || $('nNom').value), email = $('nEmail').value.trim(), mdp = $('nMdp').value;
+    if (!nom) return msg(m, 'Indiquez le nom.');
+    if (slug.length < 3) return msg(m, 'Le lien doit faire au moins 3 caractères.');
+    if (email && mdp && mdp.length < 10) return msg(m, 'Mot de passe du patron : 10 caractères minimum.');
+    b.disabled = true;
+    try {
+      const id = await rpc('admin_creer_restaurant', { p_nom: nom, p_slug: slug, p_recompense: $('nRecompense').value.trim(), p_tampons: parseInt($('nTampons').value, 10) || 10, p_couleur_principale: $('nC1').value, p_couleur_secondaire: $('nC2').value });
+      const t = commerce($('nType').value);
+      await appel('/rest/v1/restaurants?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ type_commerce: $('nType').value, question_prefere: t.question, choix_prefere: t.choix, cadeau_anniversaire: t.cadeau }) });
+      let note = '✓ Restaurant créé', ok = true;
+      if (email) { try { note += ' · ' + (await comptes({ action: 'creer_patron', restaurant_id: id, email, mot_de_passe: mdp })).message; } catch (e) { note += ' · patron non ajouté : ' + e.message; ok = false; } }
+      await chargerRestos();
+      choisir(id, 'Fiche');
+      $('fiche').prepend(el('div', { className: 'card' }, [el('div', { className: 'msg ' + (ok ? 'ok' : 'err'), style: 'margin:0', text: note })]));
+    } catch (e) { msg(m, e.message); }
+    finally { b.disabled = false; }
+  });
+
+  $('btnGenerale').addEventListener('click', () => {
+    choisi = null; document.querySelectorAll('.item').forEach(i => i.classList.remove('choisi'));
+    charge('cadreGenerale', 'index.html'); afficher('vueGenerale');
   });
 
   // ---------- démarrage ----------
@@ -310,8 +540,9 @@
     $('moiEmail').textContent = session.email || '';
     $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');
     await chargerRestos();
-    let onglet = 'admin'; try { onglet = sessionStorage.getItem('fidelite_app_onglet') || 'admin'; } catch {}
-    ouvrir(ONGLETS[onglet] ? onglet : 'admin');
+    let dernier = null; try { dernier = localStorage.getItem('fidelite_app_resto'); } catch {}
+    // grand écran : on rouvre le dernier restaurant choisi ; petit écran : on commence par la liste
+    if (dernier && restos.some(r => r.id === dernier) && window.innerWidth > 760) choisir(dernier, 'Fiche'); else afficher('vueVide');
   }
   session = charger();
   if (session) demarrer().catch(() => { sauver(null); $('vueLogin').classList.remove('hidden'); });
