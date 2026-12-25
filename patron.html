@@ -40,6 +40,16 @@
   .panneau-barre > button { background: #fff; color: #1d1d1d; padding: 10px 14px; font-size: .95rem; flex: none; }
   .panneau-barre span { font-size: .85rem; opacity: .8; }
   .panneau iframe { flex: 1; width: 100%; border: 0; }
+  /* petit « ⓘ » en haut à droite de la carte ; l'explication s'ouvre en bulle */
+  .card { position: relative; }
+  details.info { position: absolute; top: 16px; right: 16px; z-index: 5; }
+  details.info summary { cursor: pointer; color: #999; font-size: 1.15rem; list-style: none; line-height: 1; padding: 4px; }
+  details.info summary::-webkit-details-marker { display: none; }
+  details.info[open] summary { color: #1d1d1d; }
+  details.info p { position: absolute; right: 0; top: 28px; width: 250px; margin: 0; padding: 12px 14px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.15); color: #444; }
+  /* boutons « choisir un fichier » aux couleurs de l'appli */
+  input[type=file] { font-size: .9rem; color: #777; }
+  input[type=file]::file-selector-button { border: 0; border-radius: 10px; padding: 9px 14px; margin-right: 10px; background: #eee; color: #333; font-weight: 600; cursor: pointer; }
   .top { justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
   .top small { color: #777; display: block; }
   textarea, input[type=text], input[type=number], input[type=datetime-local] { width: 100%; padding: 13px; border: 1px solid #d5d5d5; border-radius: 12px; font-size: 1rem; background: #fff; font-family: inherit; }
@@ -101,7 +111,6 @@
   <section id="vueLogin" class="hidden">
     <div class="card" style="max-width:420px;margin:40px auto">
       <h1>Espace patron</h1>
-      <p class="meta" style="margin:6px 0 0">Connectez-vous pour tamponner les cartes de vos clients.</p>
       <label for="loginEmail">Email</label>
       <input id="loginEmail" type="email" autocomplete="username" inputmode="email">
       <label for="loginMdp">Mot de passe</label>
@@ -116,7 +125,7 @@
   <section id="vueNouveauMdp" class="hidden">
     <div class="card" style="max-width:420px;margin:40px auto">
       <h1>Nouveau mot de passe</h1>
-      <p class="meta" style="margin:6px 0 0">Au moins 10 caractères. Utilisez un mot de passe que vous n'utilisez nulle part ailleurs.</p>
+      <p class="meta" style="margin:6px 0 0">10 caractères minimum, unique.</p>
       <label for="mdp1">Nouveau mot de passe</label>
       <input id="mdp1" type="password" autocomplete="new-password">
       <label for="mdp2">Confirmer</label>
@@ -172,9 +181,9 @@
       <div class="msg" id="fMsg"></div>
       <div style="border-top:1px solid #eee;margin-top:14px;padding-top:10px">
         <div class="meta" id="fDerniere"></div>
-        <button class="grey hidden" id="btnAnnuler" style="width:100%;margin-top:8px">↩︎ Annuler la dernière action</button>
-        <button class="ghost" id="btnVoirCarte" style="width:100%;margin-top:8px">👁 Voir sa carte (comme le client)</button>
-        <button class="danger patron-seul" id="btnSupprimerClient" style="width:100%;margin-top:8px;padding:10px;font-size:.9rem">Supprimer ce client</button>
+        <button class="grey hidden" id="btnAnnuler" style="width:100%;margin-top:8px">↩︎ Annuler</button>
+        <button class="ghost" id="btnVoirCarte" style="width:100%;margin-top:8px">Voir sa carte</button>
+        <button class="danger patron-seul" id="btnSupprimerClient" style="width:100%;margin-top:8px;padding:10px;font-size:.9rem">Supprimer</button>
       </div>
     </section>
 
@@ -182,7 +191,7 @@
     <div id="ongletScan">
       <div class="card" id="blocScanIdle">
         <button class="scan-btn" id="btnScan">📷 Scanner une carte</button>
-        <p class="meta center" style="margin:10px 0 0">Le client montre le QR code de sa carte. Pas de QR ? Cherchez-le dans l'onglet Clients.</p>
+        <p class="meta center" style="margin:10px 0 0">ou onglet Clients</p>
         <div class="msg" id="msgScan"></div>
       </div>
       <div class="card hidden" id="blocScan">
@@ -194,24 +203,23 @@
     <!-- Onglet clients -->
     <div id="ongletClients" class="hidden">
       <div class="card">
-        <input type="search" id="recherche" placeholder="Rechercher un prénom, un email, un plat…" autocomplete="off">
-        <button class="ghost patron-seul" id="btnExport" style="width:100%;margin-top:10px">⬇︎ Exporter les clients (Excel)</button>
+        <input type="search" id="recherche" placeholder="Rechercher" autocomplete="off">
+        <button class="ghost patron-seul" id="btnExport" style="width:100%;margin-top:10px">⬇︎ Exporter (Excel)</button>
         <ul class="list" id="listeClients"></ul>
-        <p class="meta center hidden" id="aucunClient">Aucun client pour l'instant.</p>
+        <p class="meta center hidden" id="aucunClient">Pas encore de client</p>
       </div>
     </div>
 
     <!-- Onglet mails -->
     <div id="ongletMails" class="hidden">
       <div class="card">
-        <h2>📊 Bilan des mails — ce mois-ci</h2>
-        <p class="meta" style="margin:0">Combien de mails sont partis vers vos clients depuis le 1er du mois.</p>
+        <h2>Ce mois-ci</h2>
         <div class="grid" id="totauxMails" style="grid-template-columns:repeat(3,1fr);margin:10px 0 4px"></div>
-        <p class="meta" style="margin:8px 0 0"><b>Envoyés</b> : bien partis. <b>En erreur</b> : refusés par le service d'envoi (le détail est dans « Derniers mails envoyés », en bas de page). <b>Non envoyés</b> : volontairement pas envoyés, par exemple parce que ce mail est coupé ou que le client a refusé les offres.</p>
+        <details class="info"><summary>ⓘ</summary><p class="meta"><b>Non envoyés</b> : mail coupé ou client qui a refusé les offres.</p></details>
       </div>
       <div class="card">
         <h2>Mails automatiques</h2>
-        <p class="meta" style="margin:0 0 6px">Touchez un mail pour le régler, changer son texte et voir l'aperçu. Les mots entre accolades, comme <b>{prenom}</b>, sont remplacés pour chaque client. Une ligne dont l'information manque (par exemple pas de plat préféré) n'est pas envoyée.</p>
+        <details class="info"><summary>ⓘ</summary><p class="meta"><b>{prenom}</b>, <b>{plat}</b>… sont remplacés pour chaque client.</p></details>
         <div id="editeursMails"></div>
       </div>
 
@@ -219,10 +227,10 @@
         <h2>Mettre un plat à la une</h2>
         <p class="meta" style="margin:0" id="nbDestinataires"></p>
         <label for="campTitre">Titre</label>
-        <input type="text" id="campTitre" maxlength="100" placeholder="Ex. Nouveau : la pizza truffe 🍕">
+        <input type="text" id="campTitre" maxlength="100" placeholder="Nouveau : la pizza truffe 🍕">
         <label for="campMessage">Message</label>
-        <textarea id="campMessage" maxlength="1500" placeholder="Décrivez le plat, le prix, jusqu'à quand…"></textarea>
-        <label for="campPhoto">Photo <span style="font-weight:400;color:#888">(facultatif)</span></label>
+        <textarea id="campMessage" maxlength="1500" placeholder="Le plat, le prix, jusqu'à quand"></textarea>
+        <label for="campPhoto">Photo</label>
         <input type="file" id="campPhoto" accept="image/jpeg,image/png,image/webp">
         <img id="photoApercu" class="hidden" alt="">
         <label>Envoi</label>
@@ -231,33 +239,30 @@
         <input type="datetime-local" id="campDate" class="hidden">
         <div class="apercu hidden" id="apercu"></div>
         <div class="actions" style="margin-top:14px">
-          <button class="ghost" id="btnApercu">Voir l'aperçu</button>
-          <button id="btnProgrammer">Programmer l'envoi</button>
+          <button class="ghost" id="btnApercu">Aperçu</button>
+          <button id="btnProgrammer">Envoyer</button>
         </div>
-        <p class="meta" style="margin:10px 0 0">Une campagne par semaine maximum, pour ne pas lasser vos clients.</p>
+        <p class="meta" style="margin:10px 0 0">1 par semaine maximum</p>
         <div class="msg" id="msgCampagne"></div>
       </div>
 
       <div class="card">
-        <h2>Historique des plats à la une</h2>
-        <p class="meta" style="margin:0">Les mails « plat à la une » programmés ou envoyés. Un envoi pas encore parti peut être annulé.</p>
+        <h2>Plats à la une</h2>
         <ul class="list" id="listeCampagnes"></ul>
-        <p class="meta center hidden" id="aucuneCampagne">Aucun plat mis à la une pour l'instant.</p>
+        <p class="meta center hidden" id="aucuneCampagne">Aucun pour l'instant</p>
       </div>
 
       <div class="card">
-        <h2>Derniers mails envoyés</h2>
-        <p class="meta" style="margin:0">Les 40 derniers mails automatiques et de parrainage, avec leur résultat.</p>
+        <h2>Derniers mails</h2>
         <ul class="list" id="listeEnvois"></ul>
-        <p class="meta center hidden" id="aucunEnvoi">Aucun mail envoyé pour l'instant.</p>
+        <p class="meta center hidden" id="aucunEnvoi">Aucun pour l'instant</p>
       </div>
     </div>
 
     <!-- Onglet resto -->
     <div id="ongletResto" class="hidden">
       <div class="card">
-        <h2>📱 L'appli de vos clients</h2>
-        <p class="meta" style="margin:0">Votre carte de fidélité s'installe comme une appli sur le téléphone de vos clients, avec <b>votre</b> icône et <b>votre</b> nom. Pas besoin d'App Store : le client ouvre sa carte puis l'ajoute à son écran d'accueil (c'est gratuit pour vous comme pour lui).</p>
+        <h2>Icône de l'appli</h2>
         <div style="display:flex;align-items:center;gap:16px;margin-top:14px">
           <canvas id="rIcone" width="192" height="192" style="width:96px;height:96px;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.2);flex:none"></canvas>
           <div>
@@ -266,27 +271,21 @@
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
-          <button id="btnIcone">Créer / mettre à jour mon icône</button>
-          <button class="ghost" id="btnIconeDl">Télécharger l'icône</button>
-          <button class="ghost" id="btnIconeVoir">Voir l'appli côté client</button>
+          <button id="btnIcone">Mettre à jour</button>
+          <button class="ghost" id="btnIconeDl">Télécharger</button>
         </div>
         <div class="msg" id="msgIcone"></div>
-        <details style="margin-top:8px">
-          <summary style="cursor:pointer;font-weight:600">Comment vos clients l'installent</summary>
-          <p class="meta"><b>iPhone</b> : ouvrir sa carte dans Safari → bouton Partager (carré avec une flèche) → « Sur l'écran d'accueil ».<br><b>Android</b> : ouvrir sa carte dans Chrome → menu ⋮ → « Installer l'application » (ou « Ajouter à l'écran d'accueil »).<br>La carte affiche aussi ces explications au client.</p>
-          <p class="meta"><b>Vous aussi</b> pouvez installer cet espace patron sur votre téléphone ou votre tablette de la même façon, depuis cette page.</p>
-        </details>
-        <p class="meta" style="margin:10px 0 0">L'icône reprend votre logo (ou vos initiales) sur votre couleur principale. Si vous changez le logo ou la couleur plus bas, elle est mise à jour en enregistrant.</p>
+        <details class="info"><summary>ⓘ</summary><p class="meta">Votre logo (ou vos initiales) sur votre couleur. Vos clients la voient en installant leur carte : Safari → Partager → « Sur l'écran d'accueil ».</p></details>
       </div>
       <div class="card hidden" id="carteAcces">
-        <h2>🔐 Accès de votre prestataire</h2>
-        <p class="meta" style="margin:0">Votre prestataire (celui qui a installé ce programme) ne voit <b>ni vos clients, ni votre espace, ni vos mails</b> sans votre accord. S'il doit vous aider, créez un code et donnez-le-lui. Vous pouvez retirer l'accès à tout moment.</p>
+        <h2>Accès du support</h2>
+        <details class="info"><summary>ⓘ</summary><p class="meta">Sans code, votre prestataire ne voit ni vos clients ni vos mails. Vous pouvez retirer l'accès à tout moment.</p></details>
         <p id="accesEtat" style="font-weight:600;margin:12px 0 4px"></p>
         <div id="accesCode" class="hidden" style="text-align:center;margin:10px 0">
-          <div class="meta">Code à donner à votre prestataire (à utiliser dans les 24 h) :</div>
+          <div class="meta">Code valable 24 h</div>
           <div id="accesCodeTexte" style="font-size:2rem;font-weight:800;letter-spacing:.12em;margin-top:6px"></div>
         </div>
-        <label for="accesDuree">Durée de l'accès</label>
+        <label for="accesDuree">Durée</label>
         <select id="accesDuree" style="width:100%;padding:12px;border:1px solid #d5d5d5;border-radius:12px;font-size:1rem;background:#fff">
           <option value="1">24 heures</option>
           <option value="7" selected>7 jours</option>
@@ -294,45 +293,44 @@
           <option value="0">Jusqu'à ce que je le retire</option>
         </select>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
-          <button id="btnCodeAcces">Créer un code d'accès</button>
+          <button id="btnCodeAcces">Créer un code</button>
           <button class="ghost hidden" id="btnRetirerAcces">Retirer l'accès</button>
         </div>
         <div class="msg" id="msgAcces"></div>
       </div>
       <div class="card">
         <h2>Mon restaurant</h2>
-        <label for="rNom">Nom affiché aux clients</label>
+        <label for="rNom">Nom</label>
         <input type="text" id="rNom" maxlength="80">
-        <label>Logo <span style="font-weight:400;color:#888">(facultatif)</span></label>
+        <label>Logo</label>
         <div style="display:flex;align-items:center;gap:12px">
           <img id="rLogoApercu" class="hidden" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:12px;background:#f4f4f5">
           <input type="file" id="rLogo" accept="image/jpeg,image/png,image/webp" style="flex:1">
         </div>
-        <button class="grey hidden" id="rLogoRetirer" style="margin-top:8px;padding:8px 12px;font-size:.85rem">Retirer le logo</button>
-        <label>Photo de fond de la page client <span style="font-weight:400;color:#888">(facultatif — sinon la couleur de fond)</span></label>
+        <button class="grey hidden" id="rLogoRetirer" style="margin-top:8px;padding:8px 12px;font-size:.85rem">Retirer</button>
+        <label>Photo de fond</label>
         <img id="rFondApercu" class="hidden" alt="" style="width:100%;height:140px;object-fit:cover;border-radius:12px;margin-bottom:6px">
         <input type="file" id="rFond" accept="image/jpeg,image/png,image/webp">
-        <button class="grey hidden" id="rFondRetirer" style="margin-top:8px;padding:8px 12px;font-size:.85rem">Retirer la photo de fond</button>
+        <button class="grey hidden" id="rFondRetirer" style="margin-top:8px;padding:8px 12px;font-size:.85rem">Retirer</button>
         <div class="grid" style="margin-top:4px">
           <div><label for="rC1">Couleur principale</label><input type="color" id="rC1" style="width:100%;height:46px;border:0;background:none"></div>
           <div><label for="rC2">Couleur de fond</label><input type="color" id="rC2" style="width:100%;height:46px;border:0;background:none"></div>
         </div>
         <div class="grid">
-          <div><label for="rTampons">Tampons pour 1 récompense</label><input type="number" id="rTampons" min="3" max="30"></div>
-          <div><label for="rBonus">Bonus parrainage (tampons)</label><input type="number" id="rBonus" min="0" max="10"></div>
+          <div><label for="rTampons">Tampons</label><input type="number" id="rTampons" min="3" max="30"></div>
+          <div><label for="rBonus">Bonus parrainage</label><input type="number" id="rBonus" min="0" max="10"></div>
         </div>
         <label for="rRecompense">Récompense</label>
-        <input type="text" id="rRecompense" maxlength="120" placeholder="Ex. Une pizza offerte">
+        <input type="text" id="rRecompense" maxlength="120" placeholder="Une pizza offerte">
         <div class="pref" style="margin-top:10px">
-          <div><strong>Question « préféré » à l'inscription</strong>
-            <div class="meta">Utilisée pour personnaliser les mails.</div></div>
+          <div><strong>Demander le plat préféré</strong></div>
           <label class="switch"><input type="checkbox" id="rPrefereActif"><span></span></label>
         </div>
-        <label for="rQuestion">Question posée</label>
-        <input type="text" id="rQuestion" maxlength="60" placeholder="Ex. Votre pizza préférée">
-        <label for="rChoix">Choix proposés <span style="font-weight:400;color:#888">(un par ligne — vide = réponse libre)</span></label>
+        <label for="rQuestion">Question</label>
+        <input type="text" id="rQuestion" maxlength="60" placeholder="Votre pizza préférée">
+        <label for="rChoix">Choix <span style="font-weight:400;color:#888">(un par ligne)</span></label>
         <textarea id="rChoix" placeholder="Margherita&#10;4 fromages&#10;Calzone" style="min-height:100px"></textarea>
-        <label>Aperçu de la carte client</label>
+        <label>Aperçu</label>
         <div id="rApercu" style="border-radius:14px;padding:14px;text-align:center">
           <img id="rApercuLogo" class="hidden" alt="" style="max-height:48px;max-width:48px;border-radius:8px">
           <div id="rApercuNom" style="font-weight:700;font-size:1.2rem"></div>
@@ -345,23 +343,22 @@
 
       <div class="card">
         <h2>Mon équipe</h2>
-        <p class="meta" style="margin:0">Les serveurs se connectent sur cette même page. Ils peuvent scanner, tamponner, valider une récompense et annuler une erreur, mais ne voient ni les mails, ni les statistiques, ni les réglages.</p>
+        <details class="info"><summary>ⓘ</summary><p class="meta">Un serveur scanne et tamponne. Il ne voit ni les mails, ni les stats, ni les réglages.</p></details>
         <ul class="list" id="listeEquipe"></ul>
-        <label for="sEmail">Email du serveur</label>
+        <label for="sEmail">Email</label>
         <input type="email" id="sEmail" autocomplete="off">
-        <label for="sMdp">Mot de passe (10 caractères min.)</label>
+        <label for="sMdp">Mot de passe <span style="font-weight:400;color:#888">(10 caractères min.)</span></label>
         <input type="text" id="sMdp" autocomplete="off">
-        <button class="full" id="btnServeur">Ajouter ce serveur</button>
+        <button class="full" id="btnServeur">Ajouter</button>
         <div class="msg" id="msgEquipe"></div>
       </div>
 
       <div class="card">
-        <h2>Affiche pour le comptoir</h2>
-        <p class="meta" style="margin:0">Une affiche A4 avec un QR code : vos clients le scannent avec leur téléphone pour créer leur carte.</p>
-        <button class="full" id="btnAffiche">Ouvrir l'affiche à imprimer</button>
-        <label>Lien d'inscription (pour vos réseaux sociaux)</label>
+        <h2>Inscription des clients</h2>
+        <button class="full" id="btnAffiche">Affiche à imprimer</button>
+        <label>Lien d'inscription</label>
         <input type="text" id="lienInscription" readonly>
-        <button class="full ghost" id="btnCopierLien" style="margin-top:10px">Copier le lien</button>
+        <button class="full ghost" id="btnCopierLien" style="margin-top:10px">Copier</button>
         <div class="msg" id="msgAffiche"></div>
       </div>
     </div>
@@ -369,7 +366,7 @@
     <!-- Onglet stats -->
     <div id="ongletStats" class="hidden">
       <div class="grid" id="stats"></div>
-      <p class="meta center" style="margin-top:12px">Chiffres du mois en cours, sauf mention « total ».</p>
+      <p class="meta center" style="margin-top:12px">Ce mois-ci</p>
     </div>
   </section>
 
@@ -389,28 +386,11 @@
   <iframe id="cadrePanneau" title="Aperçu"></iframe>
 </div>
 
-<!-- Installer l'appli patron -->
-<div class="panneau hidden" id="panneauInstaller" style="overflow-y:auto">
-  <div class="panneau-barre"><button id="btnRetourInstaller">← Espace patron</button></div>
-  <main>
-    <div class="card">
-      <h2>📲 Votre appli patron</h2>
-      <p class="meta">Installez cet espace comme une vraie appli sur votre téléphone ou votre tablette, avec l'icône et le nom de votre restaurant. Elle contient tout : <b>l'espace patron</b>, <b>la page client</b> et <b>l'inscription</b> (boutons en haut). C'est gratuit, sans App Store.</p>
-      <div style="display:flex;align-items:center;gap:14px;margin:14px 0">
-        <img id="installIcone" alt="" style="width:72px;height:72px;border-radius:18px;box-shadow:0 2px 8px rgba(0,0,0,.2)">
-        <b id="installNom"></b>
-      </div>
-      <button class="full hidden" id="btnInstallerAndroid">Installer l'appli maintenant</button>
-      <div id="installIos">
-        <h3 style="margin:14px 0 6px">Sur iPhone / iPad (Safari)</h3>
-        <p class="meta" style="margin:0">1. Ouvrez cette page dans <b>Safari</b>.<br>2. Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut).<br>3. Choisissez <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.</p>
-        <h3 style="margin:14px 0 6px">Sur Android (Chrome)</h3>
-        <p class="meta" style="margin:0">Menu <b>⋮</b> en haut à droite → <b>« Installer l'application »</b> (ou « Ajouter à l'écran d'accueil »).</p>
-      </div>
-      <p class="meta hidden" id="installDeja"></p>
-      <p class="meta" style="margin-top:14px">Pas encore d'icône à vos couleurs ? Allez dans <b>Resto</b> → « Créer / mettre à jour mon icône », puis revenez ici. Vous restez connecté dans l'appli : pas besoin de retaper le mot de passe à chaque fois.</p>
-    </div>
-  </main>
+<!-- (ancien écran d'installation, remplacé par l'appli pro.html ; gardé vide pour le code existant) -->
+<div class="panneau hidden" id="panneauInstaller">
+  <div class="panneau-barre"><button id="btnRetourInstaller">← Retour</button></div>
+  <img id="installIcone" alt="" class="hidden"><b id="installNom" class="hidden"></b>
+  <button class="hidden" id="btnInstallerAndroid"></button><div id="installIos" class="hidden"></div><p class="hidden" id="installDeja"></p>
 </div>
 
 <script>
@@ -513,7 +493,7 @@
         body: JSON.stringify({ email }), credentials: 'omit'
       });
       if (rep.status === 429) return msg($('msgLogin'), 'Trop de demandes. Réessayez dans quelques minutes.');
-      msg($('msgLogin'), 'Si ce compte existe, un lien pour choisir un nouveau mot de passe vient d\'être envoyé (pensez aux spams).', true);
+      msg($('msgLogin'), 'Lien envoyé par mail (vérifiez les spams).', true);
     } catch { msg($('msgLogin'), 'Envoi impossible, réessayez.'); }
   });
 
@@ -592,9 +572,9 @@
   async function chargerAcces() {
     const e = ((await rpc('patron_etat_acces', {})) || [])[0] || {};
     const ouvert = e.acces_jusqua && (String(e.acces_jusqua).startsWith('infinity') || new Date(e.acces_jusqua) > new Date());
-    $('accesEtat').textContent = ouvert ? '🔓 Accès donné ' + finAcces(e.acces_jusqua) + '.'
-      : e.code_en_attente ? '⏳ Un code attend d\'être utilisé (jusqu\'au ' + new Date(e.code_expire).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ').'
-      : '🔒 Aucun accès : votre prestataire ne voit pas vos données.';
+    $('accesEtat').textContent = ouvert ? '🔓 Accès ouvert ' + finAcces(e.acces_jusqua)
+      : e.code_en_attente ? '⏳ Code en attente'
+      : '🔒 Aucun accès';
     $('btnRetirerAcces').classList.toggle('hidden', !(ouvert || e.code_en_attente));
   }
   $('btnCodeAcces').addEventListener('click', async () => {
@@ -602,13 +582,13 @@
     try {
       const code = await rpc('patron_creer_code_acces', { p_jours: Number($('accesDuree').value) });
       $('accesCodeTexte').textContent = code; $('accesCode').classList.remove('hidden');
-      msg($('msgAcces'), 'Donnez ce code à votre prestataire (de vive voix, SMS…). Il ne sera plus affiché après avoir quitté cette page.', true);
+      msg($('msgAcces'), 'Donnez ce code à votre prestataire.', true);
       await chargerAcces();
     } catch (e) { msg($('msgAcces'), e.message); } finally { b.disabled = false; }
   });
   $('btnRetirerAcces').addEventListener('click', async () => {
     const b = $('btnRetirerAcces'); b.disabled = true;
-    try { await rpc('patron_retirer_acces', {}); $('accesCode').classList.add('hidden'); msg($('msgAcces'), 'Accès retiré : votre prestataire ne voit plus vos données.', true); await chargerAcces(); }
+    try { await rpc('patron_retirer_acces', {}); $('accesCode').classList.add('hidden'); msg($('msgAcces'), 'Accès retiré', true); await chargerAcces(); }
     catch (e) { msg($('msgAcces'), e.message); } finally { b.disabled = false; }
   });
 
@@ -878,21 +858,21 @@
 
   // ---------- mails automatiques : réglages + textes modifiables ----------
   const TYPES_MAILS = [
-    { type: 'inactivite', nom: '« Vous nous manquez »', quand: 'Quand un client ne vient plus.', actif: 'mails_inactivite_actifs',
-      reglages: [{ col: 'jours_inactivite', label: 'Envoyer après (jours sans visite)', typeChamp: 'number', min: 14, max: 180 },
-                 { col: 'offre_retour', label: 'Offre de retour — variable {offre} (facultatif)', typeChamp: 'text', max: 120, vide: true }],
+    { type: 'inactivite', nom: '« Vous nous manquez »', quand: 'Client absent', actif: 'mails_inactivite_actifs',
+      reglages: [{ col: 'jours_inactivite', label: 'Après (jours sans visite)', typeChamp: 'number', min: 14, max: 180 },
+                 { col: 'offre_retour', label: 'Offre de retour {offre}', typeChamp: 'text', max: 120, vide: true }],
       vars: ['prenom', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste', 'offre'] },
-    { type: 'proche', nom: '« Plus que X tampons »', quand: 'Quand la récompense est toute proche (2 jours après sa dernière visite).', actif: 'mails_proche_actifs',
-      reglages: [{ col: 'tampons_avant_rappel', label: 'Quand il manque au plus (tampons)', typeChamp: 'number', min: 1, max: 5 }],
+    { type: 'proche', nom: '« Plus que X tampons »', quand: 'Récompense proche', actif: 'mails_proche_actifs',
+      reglages: [{ col: 'tampons_avant_rappel', label: 'Il manque au plus (tampons)', typeChamp: 'number', min: 1, max: 5 }],
       vars: ['prenom', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste'] },
-    { type: 'anniversaire', nom: '🎂 Anniversaire', quand: 'Le jour de son anniversaire, à partir de 9h.', actif: 'mails_anniversaire_actifs',
-      reglages: [{ col: 'cadeau_anniversaire', label: 'Cadeau offert — variable {cadeau}', typeChamp: 'text', max: 120 }],
+    { type: 'anniversaire', nom: '🎂 Anniversaire', quand: 'Le jour J, à 9 h', actif: 'mails_anniversaire_actifs',
+      reglages: [{ col: 'cadeau_anniversaire', label: 'Cadeau {cadeau}', typeChamp: 'text', max: 120 }],
       vars: ['prenom', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste', 'cadeau'] },
-    { type: 'parrainage_inscription', nom: 'Parrainage : un ami s\'inscrit', quand: 'Au parrain, quand un ami s\'inscrit avec son code.', actif: 'mails_parrainage_actifs',
-      reglages: [], note: 'Le bonus ({bonus}) se règle dans l\'onglet Resto.',
+    { type: 'parrainage_inscription', nom: 'Parrainage : ami inscrit', quand: 'Envoyé au parrain', actif: 'mails_parrainage_actifs',
+      reglages: [],
       vars: ['prenom', 'filleul', 'bonus', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste'] },
-    { type: 'parrainage_bonus', nom: 'Parrainage : le bonus est arrivé', quand: 'Au parrain, à la première visite de son ami.', actif: 'mails_parrainage_actifs',
-      reglages: [], note: 'Activé / coupé en même temps que le mail « un ami s\'inscrit ».',
+    { type: 'parrainage_bonus', nom: 'Parrainage : bonus reçu', quand: 'Envoyé au parrain', actif: 'mails_parrainage_actifs',
+      reglages: [],
       vars: ['prenom', 'filleul', 'bonus', 'plat', 'restaurant', 'recompense', 'tampons', 'tampons_requis', 'reste'] }
   ];
   let modelesMails = {};
@@ -945,7 +925,7 @@
       const caseActif = el('input', { type: 'checkbox', id: id('actif'), checked: !!resto[t.actif] });
       caseActif.addEventListener('change', () => basculerMail(t, caseActif));
       const sw = el('label', { className: 'switch' }, [caseActif, el('span')]);
-      corps.appendChild(el('div', { className: 'pref', style: 'border-bottom:0;padding-top:0' }, [el('div', {}, [el('strong', { text: 'Envoyer ce mail' }), el('div', { className: 'meta', text: 'S\'enregistre dès que vous touchez l\'interrupteur.' })]), sw]));
+      corps.appendChild(el('div', { className: 'pref', style: 'border-bottom:0;padding-top:0' }, [el('div', {}, [el('strong', { text: 'Actif' })]), sw]));
       // Réglages propres au mail
       t.reglages.forEach(r => {
         corps.appendChild(el('label', { htmlFor: 'reg_' + r.col, text: r.label }));
@@ -956,7 +936,7 @@
       });
       if (t.note) corps.appendChild(el('p', { className: 'meta', style: 'margin:8px 0 0', text: t.note }));
       // Textes
-      const champs = [['sujet', 'Objet du mail', 150], ['titre', 'Titre', 120], ['bouton', 'Texte du bouton', 40]];
+      const champs = [['sujet', 'Objet', 150], ['titre', 'Titre', 120], ['bouton', 'Bouton', 40]];
       champs.forEach(([c, label, max]) => {
         corps.appendChild(el('label', { htmlFor: id(c), text: label }));
         const i = el('input', { type: 'text', id: id(c), maxLength: max, value: m[c] });
@@ -978,14 +958,13 @@
         });
         puces.appendChild(b);
       });
-      corps.appendChild(el('div', { className: 'meta', style: 'margin-top:8px', text: 'Insérer une information (là où se trouve le curseur) :' }));
       corps.appendChild(puces);
       // Photo
-      corps.appendChild(el('label', { text: 'Photo (facultatif)' }));
+      corps.appendChild(el('label', { text: 'Photo' }));
       const img = el('img', { id: id('img'), alt: '', className: m.image_url ? '' : 'hidden', style: 'width:100%;border-radius:10px;margin-bottom:6px' });
       if (m.image_url) img.src = m.image_url;
       const fichier = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', id: id('fichier') });
-      const retirer = el('button', { type: 'button', className: 'grey' + (m.image_url ? '' : ' hidden'), id: id('retirer'), style: 'padding:8px 12px;font-size:.85rem;margin-top:6px', text: 'Retirer la photo' });
+      const retirer = el('button', { type: 'button', className: 'grey' + (m.image_url ? '' : ' hidden'), id: id('retirer'), style: 'padding:8px 12px;font-size:.85rem;margin-top:6px', text: 'Retirer' });
       photosModeles[t.type] = { blob: null, url: m.image_url || null };
       fichier.addEventListener('change', async () => {
         const f = fichier.files[0]; if (!f) return;
@@ -1000,11 +979,11 @@
       retirer.addEventListener('click', () => { photosModeles[t.type] = { blob: null, url: null }; fichier.value = ''; img.classList.add('hidden'); retirer.classList.add('hidden'); apercu(t); });
       corps.append(img, fichier, retirer);
       // Aperçu
-      corps.appendChild(el('label', { text: 'Aperçu (exemple avec une cliente fictive, Sarah)' }));
+      corps.appendChild(el('label', { text: 'Aperçu' }));
       corps.appendChild(el('div', { className: 'apercu', id: id('apercu'), style: 'margin-top:0' }));
       // Boutons
-      const enr = el('button', { type: 'button', text: 'Enregistrer ce mail' });
-      const reset = el('button', { type: 'button', className: 'ghost', text: 'Revenir au texte d\'origine' });
+      const enr = el('button', { type: 'button', text: 'Enregistrer' });
+      const reset = el('button', { type: 'button', className: 'ghost', text: 'Texte d\'origine' });
       enr.addEventListener('click', () => enregistrerModele(t, enr));
       reset.addEventListener('click', () => reinitialiserModele(t, reset));
       corps.appendChild(el('div', { className: 'actions', style: 'margin-top:14px' }, [enr, reset]));
@@ -1314,7 +1293,7 @@
     const nom = $('rNom').value.trim() || resto.nom;
     dessinerIcone($('rIcone'), 192, couleurSure($('rC1').value, '#c0392b'), await sourceLogo(), nom);
     $('iconeNom').textContent = nom;
-    $('iconeEtat').textContent = resto.icone_url ? 'Icône active : vos clients la voient en installant leur carte.' : "Pas encore créée : touchez « Créer / mettre à jour mon icône ».";
+    $('iconeEtat').textContent = resto.icone_url ? '✓ Active' : 'Pas encore créée';
   }
   $('btnIcone').addEventListener('click', async () => {
     const b = $('btnIcone'); b.disabled = true; $('msgIcone').textContent = '';
@@ -1322,7 +1301,7 @@
       const icones = await genererIcones($('rNom').value.trim() || resto.nom, couleurSure($('rC1').value, '#c0392b'));
       await api('/rest/v1/restaurants?id=eq.' + encodeURIComponent(resto.id), { method: 'PATCH', body: JSON.stringify(icones) });
       Object.assign(resto, icones); apercuIcone();
-      msg($('msgIcone'), "Icône enregistrée. Les clients qui installent leur carte la verront désormais (ceux qui l'ont déjà installée doivent la réinstaller pour voir la nouvelle).", true);
+      msg($('msgIcone'), 'Icône enregistrée', true);
     } catch (e) { msg($('msgIcone'), e.message); }
     finally { b.disabled = false; }
   });
@@ -1335,7 +1314,6 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     }, 'image/png');
   });
-  $('btnIconeVoir').addEventListener('click', () => $('btnPageClient').click());
   async function genererIcones(nom, couleur) {
     const logo = await sourceLogo(), sortie = {};
     for (const [cle, t] of [['icone_url', 512], ['icone_petite_url', 192]]) {
@@ -1419,7 +1397,7 @@
       document.documentElement.style.setProperty('--c2', resto.couleur_secondaire);
       $('restoNom').textContent = resto.nom; $('restoRegle').textContent = resto.tampons_requis + ' tampons = ' + resto.recompense;
       afficherListe();
-      msg($('msgResto'), 'Enregistré. Les cartes de vos clients sont mises à jour.', true);
+      msg($('msgResto'), 'Enregistré', true);
     } catch (e) { msg($('msgResto'), e.message); }
     finally { b.disabled = false; b.textContent = 'Enregistrer'; }
   });
@@ -1485,7 +1463,7 @@
     const nIgn = statuts.filter(x => /^ignoré/.test(x || '')).length;
     const nErr = statuts.filter(x => x && x !== 'envoyé' && x !== 'envoi' && x !== 'en_attente' && !/^ignoré/.test(x)).length;
     const t = $('totauxMails'); t.replaceChildren();
-    [[nEnv, 'envoyés', '#1b7f3a'], [nErr, 'en erreur', '#b00020'], [nIgn, 'non envoyés (mail coupé…)', '#888']].forEach(([n, l, c]) => {
+    [[nEnv, 'envoyés', '#1b7f3a'], [nErr, 'en erreur', '#b00020'], [nIgn, 'non envoyés', '#888']].forEach(([n, l, c]) => {
       const d = document.createElement('div'); d.className = 'stat'; d.style.padding = '12px';
       const b2 = document.createElement('b'); b2.textContent = String(n); b2.style.color = c;
       const s2 = document.createElement('span'); s2.textContent = l; s2.style.fontSize = '.8rem';

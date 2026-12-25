@@ -67,37 +67,26 @@
       <button class="grey petit" id="btnLogout">Déconnexion</button>
     </div>
 
-    <div class="card explique">
-      <details>
-        <summary>Comment fonctionne cette page (ce que je fais, comment, pourquoi)</summary>
-        <p><b>Ce qu'elle fait :</b> créer un restaurant (son lien <code>carte.html?r=…</code>, ses couleurs, sa récompense), lui donner un compte patron, gérer ses serveurs, le désactiver, ou effacer ses clients (remise à zéro après une démo).</p>
-        <p><b>Comment :</b> la page parle à la base Supabase. Les actions sur les restaurants passent par des fonctions de la base (<code>admin_creer_restaurant</code>, <code>admin_vider_clients</code>…) qui vérifient d'abord que vous êtes administrateur (table <code>admins</code>). Créer un compte (patron ou serveur) passe par la fonction serveur <code>admin-comptes</code>, car cela demande la clé secrète de Supabase, qui ne doit jamais être dans une page web.</p>
-        <p><b>Pourquoi :</b> sans cette page, il fallait que je crée chaque restaurant à la main dans la base. Maintenant, ajouter un restaurant prend 2 minutes et ne casse rien chez les autres : chaque restaurant ne voit que ses propres clients.</p>
-        <p><b>Sur mesure :</b> si un restaurateur veut quelque chose de spécial (autre récompense, autre fonctionnement), notez son cahier des charges et demandez-le moi : je modifie le programme pour tous ou seulement pour lui.</p>
-      </details>
-    </div>
-
     <div class="card">
       <h2>Nouveau restaurant</h2>
       <div class="grid">
-        <div><label for="nNom">Nom</label><input id="nNom" maxlength="80" placeholder="Ex. Civico 290"></div>
-        <div><label for="nSlug">Lien (minuscules, tirets)</label><input id="nSlug" maxlength="40" placeholder="civico-290"></div>
+        <div><label for="nNom">Nom</label><input id="nNom" maxlength="80" placeholder="Civico 290"></div>
+        <div><label for="nSlug">Lien</label><input id="nSlug" maxlength="40" placeholder="civico-290"></div>
       </div>
       <div class="grid">
         <div><label for="nRecompense">Récompense</label><input id="nRecompense" maxlength="120" value="Une pizza offerte"></div>
-        <div><label for="nTampons">Tampons pour la récompense</label><input id="nTampons" type="number" min="3" max="30" value="10"></div>
+        <div><label for="nTampons">Tampons</label><input id="nTampons" type="number" min="3" max="30" value="10"></div>
       </div>
       <div class="grid">
         <div><label for="nC1">Couleur principale</label><input id="nC1" type="color" value="#c0392b"></div>
         <div><label for="nC2">Couleur de fond</label><input id="nC2" type="color" value="#f5f0e6"></div>
       </div>
-      <h3>Compte du patron <span class="meta" style="font-weight:400">(facultatif, faisable plus tard)</span></h3>
+      <h3>Compte patron <span class="meta" style="font-weight:400">(option)</span></h3>
       <div class="grid">
-        <div><label for="nEmail">Email du patron</label><input id="nEmail" type="email" autocomplete="off"></div>
-        <div><label for="nMdp">Mot de passe (10 caractères min.)</label><input id="nMdp" type="text" autocomplete="off"></div>
+        <div><label for="nEmail">Email</label><input id="nEmail" type="email" autocomplete="off"></div>
+        <div><label for="nMdp">Mot de passe</label><input id="nMdp" type="text" autocomplete="off"></div>
       </div>
-      <p class="meta">Le patron se connecte ensuite sur <code>patron.html</code>. Donnez-lui son mot de passe en main propre ; il pourra le changer via « Mot de passe oublié » une fois le nom de domaine en place.</p>
-      <button class="full" id="btnCreer">Créer le restaurant</button>
+      <button class="full" id="btnCreer">Créer</button>
       <div class="msg" id="msgCreer"></div>
     </div>
 
@@ -231,11 +220,11 @@
     const zoneA = el('div', { className: 'acces ' + (r.acces ? 'ouvert' : 'ferme') });
     const msgA = el('div', { className: 'msg' });
     if (!r.a_patron) {
-      zoneA.appendChild(el('div', { text: r.patron_email ? '🔓 Votre propre restaurant : accès complet.' : '🛠 En installation (pas encore de patron) : accès complet pour tout préparer. Dès que vous reliez le compte du patron, il faudra son accord.' }));
+      zoneA.appendChild(el('div', { text: r.patron_email ? '🔓 Votre restaurant' : '🛠 En installation : accès complet' }));
     } else if (r.acces) {
       const bR = el('button', { className: 'grey petit', text: 'Rendre l\'accès maintenant' });
       bR.addEventListener('click', async () => { bR.disabled = true; try { await rpc('admin_rendre_acces', { p_resto: r.id }); await chargerRestos(); msg($('msgListe'), r.nom + ' : accès rendu au patron.', true); } catch (e) { msg(msgA, e.message); bR.disabled = false; } });
-      zoneA.append(el('div', { text: '🔓 Le patron vous a donné accès ' + dateFin(r.acces_jusqua) + '.' }), el('div', { className: 'boutons' }, [bR]));
+      zoneA.append(el('div', { text: '🔓 Accès ' + dateFin(r.acces_jusqua) }), el('div', { className: 'boutons' }, [bR]));
     } else {
       const iC = el('input', { type: 'text', placeholder: 'Code du patron (ex. ABCD-EFGH)', autocomplete: 'off', style: 'text-transform:uppercase;margin-top:8px' });
       const bC = el('button', { className: 'petit', text: 'Valider le code', style: 'margin-top:8px' });
@@ -247,8 +236,8 @@
           await chargerRestos(); msg($('msgListe'), r.nom + ' : accès accordé ' + dateFin(fin) + '.', true);
         } catch (e) { msg(msgA, e.message); } finally { bC.disabled = false; }
       });
-      zoneA.append(el('div', { text: '🔒 Pas d\'accès : vous ne voyez ni ses clients, ni son espace patron, ni ses mails.' }),
-        el('div', { className: 'meta', text: 'Demandez au patron de créer un code dans son appli : onglet Resto → « Accès de votre prestataire ». Il choisit la durée et peut le retirer quand il veut.' }), iC, bC);
+      zoneA.append(el('div', { text: '🔒 Pas d\'accès' }),
+        el('div', { className: 'meta', text: 'Le patron crée un code dans Resto → Accès du support.' }), iC, bC);
     }
     zoneA.appendChild(msgA);
     boite.appendChild(zoneA);
@@ -306,7 +295,7 @@
       } catch (e) { msg(msgE, e.message); }
     };
     bS.addEventListener('click', async () => { bS.disabled = true; try { const d = await comptes({ action: 'creer_serveur', restaurant_id: r.id, email: eS.value.trim(), mot_de_passe: mS.value }); eS.value = ''; mS.value = ''; msg(msgE, d.message, true); await chargerEquipe(); } catch (e) { msg(msgE, e.message); } finally { bS.disabled = false; } });
-    const detE = el('details', {}, [el('summary', { text: 'Équipe (serveurs)' }), el('p', { className: 'meta', style: 'margin:0', text: 'Un serveur peut scanner, tamponner, valider une récompense et annuler une erreur. Il ne voit ni les mails, ni les statistiques, ni les réglages.' }), listeE, eS, mS, bS, msgE]);
+    const detE = el('details', {}, [el('summary', { text: 'Équipe (serveurs)' }), listeE, eS, mS, bS, msgE]);
     detE.addEventListener('toggle', () => { if (detE.open) chargerEquipe(); });
     boite.appendChild(detE);
 
@@ -315,7 +304,7 @@
     const cV = el('input', { type: 'text', placeholder: 'Retapez : ' + r.nom, autocomplete: 'off' });
     const bV = el('button', { className: 'danger petit', text: 'Supprimer tous les clients de ce restaurant', style: 'margin-top:8px' });
     confirmer(bV, 'Dernière confirmation : tout effacer ?', async () => { try { const n = await rpc('admin_vider_clients', { p_id: r.id, p_confirmation: cV.value }); cV.value = ''; await chargerRestos(); msg($('msgListe'), r.nom + ' : ' + n + ' client(s) supprimé(s), ainsi que leurs tampons et les campagnes.', true); } catch (e) { msg(msgV, e.message); } });
-    boite.appendChild(el('details', {}, [el('summary', { text: 'Remise à zéro (clients fictifs, fin de démo)' }), el('p', { className: 'meta', style: 'margin:0 0 8px', text: 'Supprime définitivement tous les clients, leurs tampons et les campagnes. Le restaurant, ses réglages et ses mails personnalisés sont gardés. Pour un seul client, utilisez « Supprimer ce client » dans l\'espace patron.' }), cV, bV, msgV]));
+    boite.appendChild(el('details', {}, [el('summary', { text: 'Remise à zéro' }), el('p', { className: 'meta', style: 'margin:0 0 8px', text: 'Supprime tous les clients (pas les réglages).' }), cV, bV, msgV]));
     return boite;
   }
 

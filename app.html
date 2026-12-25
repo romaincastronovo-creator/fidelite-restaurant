@@ -68,14 +68,14 @@
   <section id="vueLogin" class="hidden" style="padding:16px">
     <div class="card" style="max-width:420px;margin:40px auto">
       <h1>Mon appli fidélité</h1>
-      <p class="meta" style="margin:6px 0 0">Tout le programme au même endroit : administration, espaces patron, cartes clients et présentation. Réservé à l'administrateur.</p>
+      <p class="meta" style="margin:6px 0 0">Administration</p>
       <label for="loginEmail">Email</label>
       <input id="loginEmail" type="email" autocomplete="username">
       <label for="loginMdp">Mot de passe</label>
       <input id="loginMdp" type="password" autocomplete="current-password">
       <button class="full" id="btnLogin">Se connecter</button>
       <div class="msg" id="msgLogin"></div>
-      <p class="meta" style="margin-top:16px"><b>L'installer sur l'iPad :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l'écran d'accueil ». L'appli s'ouvre ensuite en plein écran, comme une vraie appli.</p>
+      <p class="meta" style="margin-top:16px">Installer : Safari → Partager → « Sur l'écran d'accueil »</p>
     </div>
   </section>
 
@@ -101,7 +101,6 @@
       <div class="outils">
         <select id="patronResto" aria-label="Restaurant"></select>
         <button class="grey" id="patronRecharger">↻ Recharger</button>
-        <p class="meta">Vous voyez l'espace patron exactement comme le patron de ce restaurant, et vous pouvez agir à sa place (tampons, mails, réglages…).</p>
       </div>
       <div class="vide card hidden" id="patronBloque"></div>
       <iframe id="cadrePatron" title="Espace patron" allow="camera"></iframe>
@@ -112,7 +111,6 @@
         <select id="clientResto" aria-label="Restaurant"></select>
         <input id="clientCherche" type="search" placeholder="Rechercher un client (prénom, email)">
         <button class="grey" id="btnInscription">Page d'inscription</button>
-        <p class="meta">Touchez un client pour voir sa carte comme lui la voit. Rien n'est enregistré sur cet iPad.</p>
       </div>
       <div class="client-corps">
         <div class="liste" id="listeClients"></div>
@@ -217,7 +215,7 @@
     zone.replaceChildren();
     const t = document.createElement('h2'); t.textContent = '🔒 ' + r.nom + ' : pas d\'accès';
     const p = document.createElement('p'); p.className = 'meta';
-    p.textContent = "Le patron n'a pas donné son accord. Demandez-lui un code (dans son appli : onglet Resto → « Accès de votre prestataire »), puis entrez-le dans l'onglet Administrateur, sur la fiche de ce restaurant.";
+    p.textContent = "Demandez un code au patron, puis entrez-le dans l'onglet Administrateur.";
     zone.append(t, p);
   }
   function ouvrirPatron() {
@@ -279,7 +277,7 @@
   async function demarrer() {
     if ((await rpc('est_admin')) !== true) {
       sauver(null); $('vueApp').classList.add('hidden'); $('vueLogin').classList.remove('hidden');
-      return msg($('msgLogin'), "Cette appli est réservée à l'administrateur. Les patrons utilisent leur espace patron.");
+      return msg($('msgLogin'), "Réservé à l'administrateur.");
     }
     $('moiEmail').textContent = session.email || '';
     $('vueLogin').classList.add('hidden'); $('vueApp').classList.remove('hidden');

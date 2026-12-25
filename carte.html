@@ -79,36 +79,36 @@
   <section class="card hidden" id="blocInscription">
     <div class="banniere hidden" aria-hidden="true"></div>
     <h2>Rejoindre le programme</h2>
-    <p class="sub" style="margin:0">Gratuit, en 20 secondes. Votre carte reste sur votre téléphone.</p>
+    <p class="sub" style="margin:0">Gratuit · 20 secondes</p>
     <label for="prenom">Prénom</label>
     <input id="prenom" type="text" maxlength="50" autocomplete="given-name" enterkeyhint="next">
     <label for="email">Email</label>
     <input id="email" type="email" maxlength="254" autocomplete="email" inputmode="email" enterkeyhint="next">
-    <label for="tel">Téléphone <span style="font-weight:400;color:#888">(facultatif)</span></label>
+    <label for="tel">Téléphone <span style="font-weight:400;color:#888">(option)</span></label>
     <input id="tel" type="tel" maxlength="30" autocomplete="tel">
-    <label for="parrain">Code de parrainage <span style="font-weight:400;color:#888">(facultatif)</span></label>
+    <label for="parrain">Code parrain <span style="font-weight:400;color:#888">(option)</span></label>
     <input id="parrain" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px">
-    <label>Anniversaire <span style="font-weight:400;color:#888">(facultatif — pour recevoir un cadeau)</span></label>
+    <label>Anniversaire 🎁 <span style="font-weight:400;color:#888">(option)</span></label>
     <div class="anniv">
       <select id="annivJour" aria-label="Jour"><option value="">Jour</option></select>
       <select id="annivMois" aria-label="Mois"><option value="">Mois</option></select>
     </div>
     <div id="blocPrefere" class="hidden">
-      <label for="prefere"><span id="questionPrefere">Votre plat préféré</span> <span style="font-weight:400;color:#888">(facultatif)</span></label>
+      <label for="prefere"><span id="questionPrefere">Votre plat préféré</span> <span style="font-weight:400;color:#888">(option)</span></label>
       <div id="prefereChamp"></div>
     </div>
     <div class="check">
       <input id="consent" type="checkbox">
-      <label for="consent" style="margin:0;font-weight:400">J'accepte de recevoir par email les offres, nouveautés et mon cadeau d'anniversaire (désinscription possible à tout moment).</label>
+      <label for="consent" style="margin:0;font-weight:400">Recevoir les offres par email (désinscription à tout moment)</label>
     </div>
-    <p style="font-size:.8rem;color:#777;margin:12px 0 0">En créant ma carte, j'accepte que mes données soient utilisées pour le programme de fidélité. <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Politique de confidentialité</a></p>
+    <p style="font-size:.8rem;color:#777;margin:12px 0 0">En créant ma carte, j'accepte la <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">politique de confidentialité</a>.</p>
     <button id="btnInscrire">Créer ma carte</button>
     <div class="msg" id="msgInscription"></div>
-    <p class="center" style="margin:14px 0 0;font-size:.9rem"><a href="#" id="lienRecup" style="color:var(--c1)">Vous avez déjà une carte ? La retrouver</a></p>
+    <p class="center" style="margin:14px 0 0;font-size:.9rem"><a href="#" id="lienRecup" style="color:var(--c1)">J'ai déjà une carte</a></p>
     <div id="blocRecup" class="hidden">
-      <label for="emailRecup">Email utilisé à l'inscription</label>
+      <label for="emailRecup">Votre email</label>
       <input id="emailRecup" type="email" maxlength="254" autocomplete="email" inputmode="email">
-      <button class="ghost" id="btnRecup">Recevoir le lien de ma carte par email</button>
+      <button class="ghost" id="btnRecup">Recevoir ma carte par email</button>
       <div class="msg" id="msgRecup"></div>
     </div>
   </section>
@@ -128,7 +128,7 @@
     <section class="card qrwrap">
       <h2>Ma carte</h2>
       <canvas id="qr" width="220" height="220" aria-label="QR code de ma carte"></canvas>
-      <p class="hint">Montrez ce code à la caisse pour recevoir votre tampon.</p>
+      <p class="hint">À montrer en caisse</p>
       <button class="ghost" id="btnRafraichir">Rafraîchir</button>
     </section>
 
@@ -143,12 +143,12 @@
     <section class="card">
       <h2>Mes préférences</h2>
       <div class="pref">
-        <div><strong>Offres par email</strong><div class="sub" style="margin:2px 0 0;font-size:.85rem">Nouveautés, cadeau d'anniversaire, rappels</div></div>
+        <div><strong>Offres par email</strong></div>
         <label class="switch"><input type="checkbox" id="prefMails"><span></span></label>
       </div>
       <div id="blocPrefereCarte" class="hidden" style="margin-top:16px">
         <strong id="questionPrefere2">Votre plat préféré</strong>
-        <div class="sub" style="margin:2px 0 8px;font-size:.85rem">Pour recevoir des offres qui vous ressemblent.</div>
+        <div style="height:8px"></div>
         <div id="prefereChamp2"></div>
         <button class="ghost" id="btnPrefere">Enregistrer</button>
       </div>
@@ -159,31 +159,31 @@
           <select id="annivJour2" aria-label="Jour"><option value="">Jour</option></select>
           <select id="annivMois2" aria-label="Mois"><option value="">Mois</option></select>
         </div>
-        <button class="ghost" id="btnAnniv">Enregistrer mon anniversaire</button>
+        <button class="ghost" id="btnAnniv">Enregistrer</button>
       </div>
       <div class="msg" id="msgPref"></div>
       <div style="border-top:1px solid #eee;margin-top:16px;padding-top:12px">
         <a href="confidentialite.html" target="_blank" rel="noopener" style="color:#666;font-size:.85rem">Politique de confidentialité</a>
-        <button class="ghost" id="btnSupprimerCarte" style="border-color:#b00020;color:#b00020">Supprimer ma carte et mes données</button>
+        <button class="ghost" id="btnSupprimerCarte" style="border-color:#b00020;color:#b00020">Supprimer ma carte</button>
       </div>
     </section>
 
     <section class="card center">
       <div id="blocInstaller" class="hidden" style="margin-bottom:14px">
-        <h2>📲 Mettez votre carte sur l'écran d'accueil</h2>
+        <h2>📲 Ajouter à l'écran d'accueil</h2>
         <p class="sub" style="margin:0" id="aideInstaller"></p>
         <button id="btnInstaller" class="hidden">Installer l'appli</button>
       </div>
-      <h2>Ne perdez pas votre carte</h2>
-      <p class="sub" style="margin:0">Gardez ce lien privé : il permet de retrouver votre carte sur un autre téléphone. Astuce : ajoutez cette page à votre écran d'accueil.</p>
-      <button class="ghost" id="btnLien">Copier le lien de ma carte</button>
+      <h2>Sauvegarder ma carte</h2>
+      <p class="sub" style="margin:0">Lien privé, à garder pour vous</p>
+      <button class="ghost" id="btnLien">Copier le lien</button>
       <div class="msg" id="msgLien"></div>
     </section>
   </div>
 
   <div class="loader" id="loader">Chargement…</div>
 
-  <p class="foot"><a href="#" id="btnOublier" class="hidden">Ce n'est pas ma carte — se déconnecter</a></p>
+  <p class="foot"><a href="#" id="btnOublier" class="hidden">Se déconnecter</a></p>
 </main>
 
 <script src="js/qrcode.js"></script>
@@ -293,8 +293,8 @@
         $('blocPrefere').classList.remove('hidden');
       }
       $('parrainTexte').textContent = resto.bonus_parrainage > 0
-        ? 'Quand votre ami vient pour la première fois, vous gagnez ' + resto.bonus_parrainage + ' tampon' + (resto.bonus_parrainage > 1 ? 's' : '') + ' bonus.'
-        : 'Faites découvrir le restaurant à vos amis.';
+        ? '+' + resto.bonus_parrainage + ' tampon' + (resto.bonus_parrainage > 1 ? 's' : '') + ' à sa première visite'
+        : 'Faites découvrir le restaurant';
       return true;
     } catch (e) {
       $('restoNom').textContent = 'Impossible de charger le restaurant';
@@ -334,7 +334,7 @@
     }
     $('blocPrefereCarte').classList.toggle('hidden', !c.prefere_actif);
     $('blocAnnivCarte').classList.toggle('hidden', !!c.anniv_renseigne);
-    $('annivTexte').textContent = 'Indiquez-le pour recevoir « ' + (c.cadeau_anniversaire || 'un cadeau') + ' » (avec les offres par email activées). Il ne pourra plus être modifié ensuite.';
+    $('annivTexte').textContent = 'Cadeau : ' + (c.cadeau_anniversaire || 'une surprise') + ' · non modifiable ensuite';
     montrer('blocCarte');
     return true;
   }
@@ -412,7 +412,7 @@
     if (!prenom) return message(msg, 'Indiquez votre prénom.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return message(msg, 'Adresse email invalide.');
     const anniv = lireAnniv('annivJour', 'annivMois');
-    if (!anniv.ok) return message(msg, 'Date d\'anniversaire invalide (choisissez le jour et le mois, ou aucun des deux).');
+    if (!anniv.ok) return message(msg, 'Choisissez le jour et le mois.');
     const btn = $('btnInscrire');
     btn.disabled = true; btn.textContent = 'Création…';
     try {
@@ -427,7 +427,7 @@
       });
       const r = rows && rows[0];
       if (r && r.deja_inscrit) {
-        message(msg, 'Cet email a déjà une carte ici. Recevez son lien par email ci-dessous.');
+        message(msg, 'Cet email a déjà une carte : récupérez-la ci-dessous.');
         $('emailRecup').value = email;
         $('blocRecup').classList.remove('hidden');
       } else if (r && r.token) {
@@ -454,7 +454,7 @@
     const b = $('btnRecup'); b.disabled = true;
     try {
       await rpc('demander_lien_carte', { p_slug: slug, p_email: email });
-      message($('msgRecup'), 'Si cette adresse a une carte ici, vous allez recevoir le lien dans quelques minutes (pensez aux spams).', true);
+      message($('msgRecup'), 'Envoyé si une carte existe (vérifiez les spams).', true);
     } catch (e) { message($('msgRecup'), e.message); }
     finally { setTimeout(() => { b.disabled = false; }, 10000); }
   });
@@ -465,9 +465,9 @@
   function majInstaller() {
     if (dejaInstallee()) { $('blocInstaller').classList.add('hidden'); return; }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    $('aideInstaller').textContent = invitation ? 'Votre carte s\'ouvrira comme une appli, sans passer par le navigateur.'
-      : ios ? 'Dans Safari, touchez le bouton Partager ⬆︎ puis « Sur l\'écran d\'accueil ». Votre carte s\'ouvrira comme une appli.'
-      : 'Dans le menu du navigateur (⋮), choisissez « Ajouter à l\'écran d\'accueil » ou « Installer l\'application ».';
+    $('aideInstaller').textContent = invitation ? 'Ouvrez votre carte comme une appli.'
+      : ios ? 'Safari → Partager ⬆︎ → « Sur l\'écran d\'accueil »'
+      : 'Menu ⋮ → « Installer l\'application »';
     $('btnInstaller').classList.toggle('hidden', !invitation);
     $('blocInstaller').classList.remove('hidden');
   }
@@ -518,8 +518,8 @@
   function confirmerOubli() {
     const b = $('btnOublier');
     if (b.dataset.confirm === '1') return true;
-    b.dataset.confirm = '1'; b.textContent = 'Toucher encore pour confirmer (gardez votre lien pour revenir)';
-    setTimeout(() => { b.dataset.confirm = ''; b.textContent = "Ce n'est pas ma carte — se déconnecter"; }, 4000);
+    b.dataset.confirm = '1'; b.textContent = 'Toucher encore pour confirmer';
+    setTimeout(() => { b.dataset.confirm = ''; b.textContent = "Se déconnecter"; }, 4000);
     return false;
   }
 
