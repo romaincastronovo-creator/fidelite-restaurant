@@ -211,7 +211,8 @@
     const avant = $('presResto').value;
     const opts = [['', 'Présentation générale']].concat(restos.filter(r => r.actif).map(r => [r.slug, r.nom]));
     $('presResto').replaceChildren(...opts.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
-    if (opts.some(([v]) => v === avant)) $('presResto').value = avant;
+    if ($('presResto').dataset.choisi && opts.some(([v]) => v === avant)) $('presResto').value = avant;
+    else if (opts.length > 1) $('presResto').value = opts[1][0]; // par défaut : le premier restaurant actif
   }
   const restoDe = (id) => restos.find(r => r.id === id);
 
@@ -284,7 +285,21 @@
     $('cadrePresentation').src = v ? 'presentation.html?r=' + encodeURIComponent(v) : 'index.html';
     $('cadrePresentation').dataset.charge = '1';
   }
-  $('presResto').addEventListener('change', ouvrirPresentation);
+  $('presResto').addEventListener('change', () => { $('presResto').dataset.choisi = '1'; ouvrirPresentation(); });
+  // le restaurant choisi dans Patron ou Client devient celui de la présentation
+  function suivreResto(id) {
+    const r = restoDe(id); if (!r || !r.actif) return;
+    if ($('presResto').value !== r.slug) { $('presResto').value = r.slug; $('presResto').dataset.choisi = '1'; delete $('cadrePresentation').dataset.charge; }
+  }
+  $('patronResto').addEventListener('change', () => suivreResto($('patronResto').value));
+  $('clientResto').addEventListener('change', () => suivreResto($('clientResto').value));
+  // bouton « Présentation » d'une fiche restaurant (onglet Administrateur)
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'presentation') return;
+    if ([...$('presResto').options].some(o => o.value === e.data.slug)) { $('presResto').value = e.data.slug; $('presResto').dataset.choisi = '1'; }
+    delete $('cadrePresentation').dataset.charge;
+    ouvrir('presentation');
+  });
 
   // ---------- démarrage ----------
   async function demarrer() {
