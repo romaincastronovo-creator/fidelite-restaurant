@@ -45,6 +45,12 @@ Deno.serve(async (req) => {
       .select("nom, slug, couleur_principale, couleur_secondaire, actif, tampons_requis, recompense, logo_url").eq("id", c.restaurant_id).single();
     if (!r || !r.actif) { await fin("ignoré : restaurant désactivé"); return new Response("Ignoré", { status: 200 }); }
     if (!RESEND_API_KEY) { await fin("erreur : RESEND_API_KEY manquante"); return new Response("Config", { status: 500 }); }
+    // Garde-fou anti-abus : au plus 40 mails de bienvenue par restaurant et par 24 h
+    // (empêche quelqu'un d'inscrire des centaines d'adresses pour épuiser les envois gratuits)
+    const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await db.from("envois_mails").select("id", { count: "exact", head: true })
+      .eq("restaurant_id", c.restaurant_id).eq("type", "bienvenue").eq("statut", "envoyé").gte("created_at", depuis);
+    if ((count ?? 0) >= 40) { await fin("ignoré : limite de 40 mails de bienvenue par jour atteinte"); return new Response("Limite", { status: 200 }); }
 
     const c1 = couleur(r.couleur_principale, "#c0392b"), c2 = couleur(r.couleur_secondaire, "#f5f0e6");
     const lien = `${SITE}/carte.html?r=${encodeURIComponent(r.slug)}#t=${encodeURIComponent(c.carte_token)}`;
